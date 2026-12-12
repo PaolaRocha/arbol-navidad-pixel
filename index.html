@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Árbol de Navidad Pixel</title>
+<meta name="description" content="Juego de navegador en pixel art: lanza esferas al árbol de Navidad, atora 10 y coloca la estrella.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23f' d='M7 0h2v2H7z'/%3E%3Cpath fill='%231e7a3a' d='M6 3h4v2H6zM5 5h6v2H5zM4 7h8v2H4zM3 9h10v2H3zM2 11h12v2H2z'/%3E%3Cpath fill='%23e83b3b' d='M5 8h1v1H5zM10 11h1v1h-1z'/%3E%3Cpath fill='%237a4a22' d='M7 13h2v3H7z'/%3E%3C/svg%3E">
+<style>
+  :root { --fondo:#0b1030; --borde:#f4f1e8; --rojo:#e83b3b; --verde:#2fa54a; --oro:#ffd23f; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--fondo); overflow:hidden; touch-action:manipulation; }
+  body { display:flex; align-items:center; justify-content:center; font-family: "Courier New", ui-monospace, monospace; color:var(--borde);
+         -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color: transparent; }
+  #contenedor { position:relative; }
+  canvas { display:block; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; }
+  .capa { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+          text-align:center; padding: 6%; background: rgba(8,10,32,.78); gap: 14px; }
+  .capa[hidden] { display:none; }
+  .capa h1, .capa h2 { margin:0; font-weight:900; letter-spacing:2px; text-transform: uppercase; color: var(--oro);
+          text-shadow: 3px 3px 0 #a3291f, 6px 6px 0 #000; line-height:1.15; }
+  .capa h1 { font-size: clamp(22px, 7vmin, 44px); }
+  .capa h2 { font-size: clamp(18px, 5.5vmin, 34px); }
+  .capa p { margin:0; font-size: clamp(12px, 2.6vmin, 17px); line-height:1.5; font-weight:700; max-width: 34ch; }
+  .capa .dato { color: var(--oro); }
+  button { font: inherit; font-weight:900; font-size: clamp(14px, 3vmin, 19px); text-transform: uppercase; letter-spacing:1px;
+           color:#fff; background: var(--rojo); border:0; padding: 12px 22px; cursor:pointer;
+           box-shadow: 0 -4px 0 0 #a3291f inset, 4px 0 0 0 #fff, -4px 0 0 0 #fff, 0 4px 0 0 #fff, 0 -4px 0 0 #fff, 4px 4px 0 4px #000; }
+  button:hover, button:focus-visible { background:#ff5a4a; outline:none; }
+  button:active { transform: translateY(2px); }
+  #sonido { position:absolute; bottom:6px; left:6px; padding:6px 8px; font-size:13px; box-shadow:none; background:rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+<div id="contenedor">
+  <canvas id="lienzo" width="160" height="240" aria-label="Árbol de Navidad: haz clic para lanzar esferas"></canvas>
+  <button id="sonido" title="Sonido (M)" aria-label="Activar o silenciar el sonido">♪ SÍ</button>
+
+  <div class="capa" id="inicio">
+    <h1>Árbol de<br>Navidad<br>Pixel</h1>
+    <p>Haz <span class="dato">clic</span> (o pulsa <span class="dato">espacio</span>) para lanzar una esfera.</p>
+    <p>El lanzador se mueve de lado a lado y la barra de fuerza sube y baja. La <span class="dato">mira blanca</span> marca dónde caerá: lanza cuando esté sobre el árbol y lejos de otras esferas.</p>
+    <p>Atora <span class="dato">10 esferas</span> y la estrella coronará el árbol.</p>
+    <button id="btnJugar">Jugar</button>
+    <p id="record"></p>
+  </div>
+
+  <div class="capa" id="fin" hidden>
+    <h2 id="finTitulo"></h2>
+    <p id="finTexto"></p>
+    <button id="btnSeguir"></button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ------------------------------------------------------------------ Configuración
+  const W = 160, H = 240;                 // Resolución lógica (pixeles "reales" del juego)
+  const META = 10;                        // Esferas necesarias para colocar la estrella
+  const SUELO = 204, Y_LANZADOR = 222;
+  const CX = 80;                          // Centro del árbol
+  const PUNTA = { x: CX, y: 34 };         // Donde va la estrella
+  const GRAVEDAD = 900;                   // px/s²
+  const RADIO = 3;                        // Radio de una esfera ya colgada
+
+  const PISOS = [                         // Pisos del árbol: [y superior, y inferior, medio ancho abajo]
+    [40, 86, 26], [62, 116, 38], [90, 152, 50], [122, 188, 62],
+  ];
+  const COLORES = [                       // [base, sombra, brillo]
+    ["#e83b3b", "#9e1f2a", "#ffb3a8"], ["#ffd23f", "#c98a12", "#fff4b8"], ["#3fa0ff", "#1f4fa8", "#bfe3ff"],
+    ["#b05cff", "#6a2aa8", "#e6c8ff"], ["#e8e8f0", "#9a9ab0", "#ffffff"], ["#ff7ad1", "#b03a8a", "#ffd0ef"],
+  ];
+
+  const nivelConfig = n => ({
+    velLanzador: 0.32 + 0.11 * (n - 1),   // ciclos por segundo (ida y vuelta)
+    velFuerza: 0.55 + 0.14 * (n - 1),
+    tiros: Math.max(13, 18 - (n - 1)),
+    viento: n >= 4 ? Math.min(14, 4 * (n - 3)) : 0,  // a partir del nivel 4 sopla viento (px de desvío)
+  });
+
+  // ------------------------------------------------------------------ Lienzo
+  const lienzo = document.getElementById("lienzo");
+  const ctx = lienzo.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const contenedor = document.getElementById("contenedor");
+
+  function ajustarTamano() {
+    const esc = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H) * 4) / 4);
+    lienzo.style.width = W * esc + "px";
+    lienzo.style.height = H * esc + "px";
+    contenedor.style.width = W * esc + "px";
+    contenedor.style.height = H * esc + "px";
+  }
+  addEventListener("resize", ajustarTamano);
+  ajustarTamano();
+
+  // ------------------------------------------------------------------ Utilidades
+  const px = (c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w, h); };
+  const triangular = t => 1 - Math.abs(((t % 1) + 1) % 1 * 2 - 1);   // 0→1→0
+  const azar = (a, b) => a + Math.random() * (b - a);
+  let semilla = 7;
+  const azarFijo = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+
+  function enArbol(x, y) {
+    x = Math.round(x); y = Math.round(y);
+    for (const [y0, y1, hw] of PISOS) {
+      if (y < y0 || y > y1) continue;
+      let ancho = hw * (y - y0) / (y1 - y0);
+      if (y1 - y < 4) ancho -= (Math.abs(x - CX) % 6) < 3 ? 2 : 0;   // borde inferior dentado
+      if (Math.abs(x - CX) <= ancho) return true;
+    }
+    return false;
+  }
+
+  // ------------------------------------------------------------------ Fuente de pixeles 3x5
+  const GLIFOS = {
+    A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",
+    F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",
+    K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"110101101101101",Ñ:"111000110101101",
+    O:"010101101101010",P:"110101110100100",Q:"010101101110011",R:"110101110101101",S:"011100010001110",
+    T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",
+    Y:"101101010010010",Z:"111001010100111",0:"111101101101111",1:"010110010010111",2:"110001010100111",
+    3:"110001010001110",4:"101101111001001",5:"111100110001110",6:"011100111101111",7:"111001010010010",
+    8:"111101111101111",9:"111101111001110","/":"001001010100100","!":"010010010000010","¡":"010000010010010",
+    ":":"000010000010000",".":"000000000000010","-":"000000111000000"," ":"000000000000000",
+  };
+  const SIN_ACENTO = { Á:"A", É:"E", Í:"I", Ó:"O", Ú:"U" };
+  function texto(t, x, y, color = "#fff", sombra = "#000") {
+    t = t.toUpperCase();
+    const dibujar = (dx, dy, c) => {
+      let cx = x;
+      for (const ch of t) {
+        const g = GLIFOS[SIN_ACENTO[ch] || ch] || GLIFOS[" "];
+        for (let i = 0; i < 15; i++) if (g[i] === "1") px(c, cx + (i % 3) + dx, y + ((i / 3) | 0) + dy);
+        if (SIN_ACENTO[ch]) px(c, cx + 2 + dx, y - 2 + dy);
+        cx += 4;
+      }
+    };
+    if (sombra) dibujar(1, 1, sombra);
+    dibujar(0, 0, color);
+  }
+  const anchoTexto = t => t.length * 4 - 1;
+
+  // ------------------------------------------------------------------ Capas estáticas (se dibujan una sola vez)
+  function crearCapa(dibujo) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"); dibujo(g); return c;
+  }
+  const p2 = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+
+  const capaFondo = crearCapa(g => {
+    const bandas = ["#0b1030", "#101640", "#16204f", "#1d2b60", "#243672"];
+    for (let y = 0; y < SUELO; y++) {
+      const b = Math.min(bandas.length - 1, Math.floor(y / (SUELO / bandas.length)));
+      p2(g, bandas[b], 0, y, W, 1);
+      // tramado entre bandas
+      const resto = (y % Math.floor(SUELO / bandas.length));
+      if (resto < 3 && b > 0) for (let x = (y % 2); x < W; x += 2) p2(g, bandas[b - 1], x, y);
+    }
+    // Luna
+    for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) {
+      const d = x * x + y * y;
+      if (d <= 49) p2(g, d > 36 ? "#d8d2b8" : "#f4eed6", 132 + x, 26 + y);
+      if ((x + 3) ** 2 + (y + 1) ** 2 <= 4 && d <= 36) p2(g, "#d8d2b8", 132 + x, 26 + y);
+    }
+    // Colinas lejanas
+    for (let x = 0; x < W; x++) {
+      const h1 = 186 + Math.round(Math.sin(x / 19) * 5 + Math.sin(x / 7) * 2);
+      p2(g, "#2c3f7a", x, h1, 1, SUELO - h1);
+    }
+    // Nieve del suelo
+    for (let x = 0; x < W; x++) {
+      const h = SUELO + Math.round(Math.sin(x / 11) * 1.5);
+      p2(g, "#dfe8f5", x, h, 1, H - h);
+      p2(g, "#ffffff", x, h, 1, 1);
+    }
+    for (let i = 0; i < 90; i++) p2(g, "#b9c8e0", (azarFijo() * W) | 0, SUELO + 4 + (azarFijo() * (H - SUELO - 4)) | 0);
+  });
+
+  const capaArbol = crearCapa(g => {
+    // Tronco
+    p2(g, "#7a4a22", CX - 7, 186, 14, 19); p2(g, "#5a3416", CX + 2, 186, 5, 19); p2(g, "#9c6331", CX - 6, 188, 2, 15);
+    // Follaje
+    for (let y = 30; y < 192; y++) for (let x = 0; x < W; x++) {
+      if (!enArbol(x, y)) continue;
+      const lado = x - CX;
+      let c = "#2fa54a";
+      if (lado > 4) c = "#1e7a3a";
+      if (lado > 4 && (x + y) % 2 === 0 && lado < 10) c = "#2fa54a";
+      if (lado < -6 && (x + y) % 3 === 0) c = "#4cc764";
+      // sombra en la parte baja de cada piso
+      for (const [, y1] of PISOS) if (y1 - y >= 0 && y1 - y < 3 && enArbol(x, y)) c = (x % 2) ? "#145c2b" : "#1e7a3a";
+      // contorno
+      if (!enArbol(x - 1, y) || !enArbol(x + 1, y) || !enArbol(x, y + 1)) c = "#0f4a22";
+      p2(g, c, x, y);
+    }
+    // Guirnalda dorada en diagonal
+    const tramos = [[60, 48, 92, 70], [56, 80, 106, 104], [50, 108, 114, 136], [42, 144, 120, 170]];
+    for (const [x0, y0, x1, y1] of tramos) {
+      for (let t = 0; t <= 1; t += 0.008) {
+        const x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * 5);
+        if (enArbol(x, y) && enArbol(x, y + 1)) { p2(g, "#ffd23f", x, y); if (x % 3 === 0) p2(g, "#c98a12", x, y + 1); }
+      }
+    }
+  });
+
+  // Luces fijas del árbol (parpadean)
+  semilla = 99;
+  const LUCES = [];
+  while (LUCES.length < 26) {
+    const x = Math.round(30 + azarFijo() * 100), y = Math.round(48 + azarFijo() * 138);
+    if (enArbol(x, y) && enArbol(x, y - 2) && enArbol(x - 2, y) && enArbol(x + 2, y)) LUCES.push({ x, y, c: ["#ff4d4d", "#4dff88", "#4dc3ff", "#ffe14d", "#ff8af0"][LUCES.length % 5], f: azarFijo() * 6 });
+  }
+
+  // ------------------------------------------------------------------ Sonido (Web Audio, sin archivos)
+  let audio = null, conSonido = true;
+  try { conSonido = localStorage.getItem("arbolPixel.sonido") !== "no"; } catch (_) {}
+  const btnSonido = document.getElementById("sonido");
+  const pintarBtnSonido = () => { btnSonido.textContent = conSonido ? "♪ SÍ" : "♪ NO"; };
+  pintarBtnSonido();
+  function tono(frec, dur, tipo = "square", vol = 0.08, cuando = 0, frecFin = null) {
+    if (!conSonido) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = audio.currentTime + cuando;
+      const o = audio.createOscillator(), gn = audio.createGain();
+      o.type = tipo; o.frequency.setValueAtTime(frec, t0);
+      if (frecFin) o.frequency.exponentialRampToValueAtTime(frecFin, t0 + dur);
+      gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(gn).connect(audio.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (_) {}
+  }
+  const sonidos = {
+    lanzar: () => tono(300, 0.18, "square", 0.05, 0, 900),
+    atorar: () => { tono(988, 0.09, "square", 0.06); tono(1319, 0.16, "square", 0.06, 0.08); },
+    fallar: () => tono(400, 0.35, "sawtooth", 0.05, 0, 90),
+    romper: () => { for (let i = 0; i < 4; i++) tono(azar(1500, 3000), 0.05, "triangle", 0.04, i * 0.03); },
+    estrella: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tono(f, 0.22, "square", 0.06, i * 0.11)),
+    perder: () => [392, 330, 262].forEach((f, i) => tono(f, 0.3, "triangle", 0.08, i * 0.18)),
+  };
+  btnSonido.addEventListener("click", e => {
+    e.stopPropagation(); conSonido = !conSonido; pintarBtnSonido();
+    try { localStorage.setItem("arbolPixel.sonido", conSonido ? "si" : "no"); } catch (_) {}
+  });
+
+  // ------------------------------------------------------------------ Estado del juego
+  const juego = {
+    estado: "inicio",      // inicio | jugando | estrella | completado | perdido
+    nivel: 1, cfg: nivelConfig(1),
+    tiempo: 0, tirosRestantes: 0, tirosUsados: 0,
+    colgadas: [], vuelos: [], particulas: [], mensajes: [],
+    estrella: null, colorSiguiente: 0, viento: 0,
+  };
+  let record = 0;
+  try { record = +localStorage.getItem("arbolPixel.record") || 0; } catch (_) {}
+
+  const copos = Array.from({ length: 55 }, () => ({ x: azar(0, W), y: azar(0, H), v: azar(8, 22), f: azar(0, 6) }));
+
+  function posLanzador() { return 18 + triangular(juego.tiempo * juego.cfg.velLanzador) * (W - 36); }
+  function fuerza() { return triangular(juego.tiempo * juego.cfg.velFuerza + 0.25); }
+
+  function empezarNivel(n) {
+    juego.nivel = n; juego.cfg = nivelConfig(n);
+    juego.estado = "jugando"; juego.tiempo = 0;
+    juego.tirosRestantes = juego.cfg.tiros; juego.tirosUsados = 0;
+    juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
+    juego.estrella = null; juego.colorSiguiente = (Math.random() * COLORES.length) | 0;
+    nuevoViento();
+    ocultarCapas();
+    mensaje(`NIVEL ${n}`, CX, 120, "#ffd23f", 1.4);
+  }
+
+  function nuevoViento() {
+    if (!juego.cfg.viento) { juego.viento = 0; return; }
+    const fuerzaViento = Math.max(1, Math.round(azar(0.35, 1) * juego.cfg.viento));
+    juego.viento = Math.random() < 0.5 ? -fuerzaViento : fuerzaViento;
+  }
+
+  function mensaje(t, x, y, color = "#fff", dur = 0.9) { juego.mensajes.push({ t, x, y, color, vida: dur, dur }); }
+
+  // ------------------------------------------------------------------ Lanzar y resolver
+  function lanzar(x = posLanzador(), p = fuerza()) {
+    if (juego.estado !== "jugando" || juego.tirosRestantes <= 0) return false;
+    if (juego.vuelos.some(v => v.fase === "subiendo")) return false;   // una esfera subiendo a la vez
+    const altura = 18 + p * 196;                      // cuánto sube según la barra de fuerza
+    const vy = -Math.sqrt(2 * GRAVEDAD * altura);
+    const destinoX = x + juego.viento;
+    const tSubida = -vy / GRAVEDAD;
+    juego.vuelos.push({ x, y: Y_LANZADOR, x0: x, vx: (destinoX - x) / tSubida, vy, fase: "subiendo",
+                        color: juego.colorSiguiente, y0: Y_LANZADOR });
+    juego.colorSiguiente = (juego.colorSiguiente + 1 + ((Math.random() * (COLORES.length - 1)) | 0)) % COLORES.length;
+    juego.tirosRestantes--; juego.tirosUsados++;
+    sonidos.lanzar();
+    return true;
+  }
+
+  function resolverEnLaCima(v) {
+    const x = Math.round(v.x), y = Math.round(v.y);
+    const sobreFollaje = [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]].every(([dx, dy]) => enArbol(x + dx, y + dy));
+    const choca = juego.colgadas.some(c => (c.x - x) ** 2 + (c.y - y) ** 2 < (RADIO * 2 + 1) ** 2);
+    if (sobreFollaje && !choca) {
+      juego.colgadas.push({ x, y, color: v.color, brillo: Math.random() * 6, aparece: 0 });
+      v.fase = "fin";
+      chispas(x, y, COLORES[v.color][2], 10);
+      sonidos.atorar();
+      const quedan = META - juego.colgadas.length;
+      mensaje(quedan > 0 ? "¡BIEN!" : "¡10!", x, y - 9, "#fff", 0.6);
+      if (juego.colgadas.length >= META) colocarEstrella();
+      else nuevoViento();
+    } else {
+      v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
+      sonidos.fallar();
+      mensaje(choca ? "¡CHOCÓ!" : "¡FALLASTE!", Math.min(W - 22, Math.max(22, x)), Math.max(12, y - 9), "#ff8a8a", 0.8);
+    }
+  }
+
+  function chispas(x, y, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = azar(0, Math.PI * 2), s = azar(20, 60);
+      juego.particulas.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vida: azar(0.3, 0.7), color, g: 60 });
+    }
+  }
+
+  function colocarEstrella() {
+    juego.estado = "estrella";
+    juego.estrella = { y: -14, t: 0, lista: false };
+    juego.vuelos.forEach(v => { if (v.fase === "subiendo") v.fase = "cayendo"; });
+  }
+
+  // ------------------------------------------------------------------ Actualizar
+  function actualizar(dt) {
+    juego.tiempo += dt;
+
+    for (const c of copos) {
+      c.y += c.v * dt; c.x += Math.sin(juego.tiempo + c.f) * 6 * dt + juego.viento * 0.4 * dt;
+      if (c.y > H) { c.y = -2; c.x = azar(0, W); }
+      if (c.x < 0) c.x += W; if (c.x > W) c.x -= W;
+    }
+
+    for (const v of juego.vuelos) {
+      if (v.fase === "subiendo") {
+        v.vy += GRAVEDAD * dt; v.x += v.vx * dt; v.y += v.vy * dt;
+        if (v.vy >= 0) resolverEnLaCima(v);
+      } else if (v.fase === "cayendo") {
+        v.vy += GRAVEDAD * dt; v.x += v.vx * dt; v.y += v.vy * dt;
+        if (v.y >= SUELO + 6) {
+          v.fase = "fin";
+          for (let i = 0; i < 12; i++) juego.particulas.push({ x: v.x, y: SUELO + 5, vx: azar(-50, 50), vy: azar(-80, -20),
+            vida: azar(0.4, 0.9), color: COLORES[v.color][i % 3], g: 300 });
+          sonidos.romper();
+        }
+      }
+    }
+    juego.vuelos = juego.vuelos.filter(v => v.fase !== "fin");
+
+    for (const p of juego.particulas) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vida -= dt; }
+    juego.particulas = juego.particulas.filter(p => p.vida > 0);
+    for (const m of juego.mensajes) { m.vida -= dt; m.y -= 8 * dt; }
+    juego.mensajes = juego.mensajes.filter(m => m.vida > 0);
+    for (const c of juego.colgadas) c.aparece = Math.min(1, c.aparece + dt * 6);
+
+    if (juego.estado === "estrella") {
+      const e = juego.estrella; e.t += dt;
+      e.y = Math.min(PUNTA.y, e.y + 70 * dt);
+      if (Math.random() < 0.6) juego.particulas.push({ x: PUNTA.x + azar(-3, 3), y: e.y + azar(-3, 3), vx: azar(-10, 10), vy: azar(-5, 15),
+        vida: azar(0.3, 0.8), color: Math.random() < 0.5 ? "#fff4b8" : "#ffd23f", g: 10 });
+      if (e.y >= PUNTA.y && !e.lista) {
+        e.lista = true; e.tLista = e.t;
+        chispas(PUNTA.x, PUNTA.y, "#fff4b8", 30); chispas(PUNTA.x, PUNTA.y, "#ffd23f", 20);
+        sonidos.estrella();
+      }
+      if (e.lista && e.t - e.tLista > 1.8) terminarNivel(true);
+    }
+
+    if (juego.estado === "jugando" && juego.tirosRestantes <= 0 && juego.vuelos.length === 0 && juego.colgadas.length < META) {
+      terminarNivel(false);
+    }
+  }
+
+  // ------------------------------------------------------------------ Dibujar
+  function dibujarEsfera(x, y, color, escala = 1) {
+    const [base, sombra, brillo] = COLORES[color];
+    const r = Math.max(2, Math.round(RADIO * escala));
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const d = dx * dx + dy * dy;
+      if (d > r * r + 1) continue;
+      let c = base;
+      if (dx + dy > r * 0.6 || d > r * r - r) c = sombra;
+      px(c, x + dx, y + dy);
+    }
+    px(brillo, x - Math.ceil(r / 2), y - Math.ceil(r / 2));
+    px("#c0c0c0", x - 1, y - r - 1, 3, 1);      // tapita
+    px("#808080", x, y - r - 2);
+  }
+
+  function dibujarEstrella(x, y, brillo = 0) {
+    const forma = [
+      "....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..##.##..", ".##...##.", ".#.....#.",
+    ];
+    const c1 = "#ffd23f", c2 = "#c98a12", c3 = "#fff4b8";
+    forma.forEach((fila, j) => [...fila].forEach((ch, i) => {
+      if (ch !== "#") return;
+      px(i >= 5 || j >= 6 ? c2 : (i + j) % 5 === 0 ? c3 : c1, x - 4 + i, y - 4 + j);
+    }));
+    if (brillo > 0) {
+      const l = Math.round(3 + Math.sin(brillo * 8) * 2);
+      px("#fff4b8", x, y - 6 - l, 1, l); px("#fff4b8", x, y + 6, 1, l); px("#fff4b8", x - 6 - l, y, l, 1); px("#fff4b8", x + 6, y, l, 1);
+    }
+  }
+
+  function dibujarLanzador(x) {
+    x = Math.round(x);
+    // trineo-cañón de bastón de caramelo
+    px("#5a3416", x - 9, Y_LANZADOR + 7, 18, 2);
+    for (let i = -8; i <= 8; i++) px(((i + 9) >> 1) % 2 ? "#e83b3b" : "#ffffff", x + i, Y_LANZADOR + 5, 1, 2);
+    px("#e83b3b", x - 9, Y_LANZADOR + 3, 2, 3); px("#ffffff", x + 8, Y_LANZADOR + 3, 2, 3);
+    px("#9e1f2a", x - 5, Y_LANZADOR - 1, 10, 6); px("#e83b3b", x - 4, Y_LANZADOR - 1, 8, 5); px("#ffffff", x - 4, Y_LANZADOR + 1, 8, 1);
+    if (juego.estado === "jugando" && juego.tirosRestantes > 0 && !juego.vuelos.some(v => v.fase === "subiendo"))
+      dibujarEsfera(x, Y_LANZADOR - 4, juego.colorSiguiente);
+  }
+
+  function dibujarBarraFuerza() {
+    const x = 151, y0 = 52, alto = 150;
+    px("#000", x - 1, y0 - 1, 7, alto + 2);
+    for (let j = 0; j < alto; j++) {
+      const t = 1 - j / alto;
+      px(t > 0.8 ? "#e83b3b" : t > 0.45 ? "#ffd23f" : "#2fa54a", x, y0 + j, 5, 1);
+    }
+    for (let j = 0; j < alto; j += 10) px("rgba(0,0,0,.35)", x, y0 + j, 5, 1);
+    const f = fuerza();
+    const yi = Math.round(y0 + (1 - f) * alto);
+    px("#fff", x - 3, yi - 1, 11, 3); px("#000", x - 3, yi, 11, 1);
+    texto("F", x + 1, y0 - 8, "#fff");
+  }
+
+  function dibujarMira() {
+    if (juego.estado !== "jugando" || juego.tirosRestantes <= 0) return;
+    // Punto donde caería la esfera si se lanzara ahora
+    const x = Math.round(posLanzador() + juego.viento), y = Math.round(Y_LANZADOR - (18 + fuerza() * 196));
+    const parpadeo = Math.floor(juego.tiempo * 6) % 2 ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.4)";
+    px(parpadeo, x - 4, y, 2, 1); px(parpadeo, x + 3, y, 2, 1); px(parpadeo, x, y - 4, 1, 2); px(parpadeo, x, y + 3, 1, 2);
+  }
+
+  function dibujar() {
+    ctx.drawImage(capaFondo, 0, 0);
+
+    // Estrellas del cielo
+    for (let i = 0; i < 40; i++) {
+      const x = (i * 53) % W, y = (i * 37) % 150;
+      if (Math.sin(juego.tiempo * 2 + i) > -0.3) px(i % 7 ? "#c8d2ff" : "#ffffff", x, y);
+    }
+
+    ctx.drawImage(capaArbol, 0, 0);
+
+    // Luces del árbol
+    const todasEncendidas = juego.estado === "estrella" || juego.estado === "completado";
+    for (const l of LUCES) {
+      const on = todasEncendidas ? Math.sin(juego.tiempo * 10 + l.f) > -0.6 : Math.sin(juego.tiempo * 3 + l.f) > 0.1;
+      px(on ? l.c : "#123d1f", l.x, l.y);
+      if (on && todasEncendidas) { px(l.c, l.x - 1, l.y); px(l.c, l.x + 1, l.y); }
+    }
+
+    // Regalos cuando el nivel está completo
+    if (todasEncendidas) {
+      [[46, 196, 12, 9, "#3fa0ff", "#ffd23f"], [100, 194, 14, 11, "#b05cff", "#ffffff"], [62, 199, 9, 6, "#e83b3b", "#2fa54a"]]
+        .forEach(([x, y, w, h, c, l]) => { px(c, x, y, w, h); px(l, x + (w >> 1), y, 1, h); px(l, x, y + (h >> 1), w, 1); px(l, x + (w >> 1) - 2, y - 2, 2, 2); px(l, x + (w >> 1) + 1, y - 2, 2, 2); });
+    }
+
+    for (const c of juego.colgadas) {
+      dibujarEsfera(c.x, c.y, c.color, 0.6 + 0.4 * c.aparece);
+      if (Math.sin(juego.tiempo * 2.5 + c.brillo) > 0.93) px("#ffffff", c.x - 2, c.y - 3);
+    }
+
+    if (juego.estrella) dibujarEstrella(PUNTA.x, Math.round(juego.estrella.y), juego.estrella.lista ? juego.tiempo : 0);
+
+    for (const v of juego.vuelos) {
+      const avance = Math.min(1, Math.max(0, (v.y0 - v.y) / 200));
+      dibujarEsfera(Math.round(v.x), Math.round(v.y), v.color, v.fase === "subiendo" ? 1.6 - 0.6 * avance : 1);
+    }
+
+    for (const p of juego.particulas) px(p.color, p.x, p.y);
+    for (const c of copos) px("#ffffff", c.x, c.y);
+
+    if (juego.estado === "jugando" || juego.estado === "estrella") {
+      dibujarMira();
+      dibujarLanzador(posLanzador());
+      dibujarBarraFuerza();
+    }
+
+    // Marcador
+    if (juego.estado !== "inicio") {
+      px("rgba(0,0,0,.45)", 0, 0, W, 9);
+      texto(`NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
+      const e = `${juego.colgadas.length}/${META}`;
+      texto(e, 72 - anchoTexto(e) / 2 + 8, 2, "#fff");
+      for (let i = 0; i < 1; i++) dibujarEsfera(70 - anchoTexto(e) / 2, 4, 0, 0.7);
+      const t = `TIROS ${juego.tirosRestantes}`;
+      texto(t, W - anchoTexto(t) - 2, 2, juego.tirosRestantes <= 3 ? "#ff8a8a" : "#fff");
+      if (juego.viento) {             // indicador de viento con flecha
+        texto(`VIENTO ${Math.abs(juego.viento)}`, 2, 12, "#bfe3ff");
+        const fx = 38, fy = 14, dir = Math.sign(juego.viento);
+        px("#bfe3ff", fx, fy, 7, 1);
+        px("#bfe3ff", dir > 0 ? fx + 5 : fx + 1, fy - 1); px("#bfe3ff", dir > 0 ? fx + 5 : fx + 1, fy + 1);
+      }
+    }
+
+    for (const m of juego.mensajes) {
+      const a = Math.min(1, m.vida / m.dur * 2);
+      if (a > 0.15) texto(m.t, Math.round(m.x - anchoTexto(m.t) / 2), Math.round(m.y), m.color);
+    }
+  }
+
+  // ------------------------------------------------------------------ Pantallas
+  const capaInicio = document.getElementById("inicio"), capaFin = document.getElementById("fin");
+  const finTitulo = document.getElementById("finTitulo"), finTexto = document.getElementById("finTexto");
+  const btnSeguir = document.getElementById("btnSeguir");
+  function ocultarCapas() { capaInicio.hidden = true; capaFin.hidden = true; }
+  function pintarRecord() {
+    document.getElementById("record").textContent = record ? `Tu récord: nivel ${record} completado` : "";
+  }
+  pintarRecord();
+
+  function terminarNivel(gano) {
+    juego.estado = gano ? "completado" : "perdido";
+    if (gano) {
+      if (juego.nivel > record) { record = juego.nivel; try { localStorage.setItem("arbolPixel.record", record); } catch (_) {} }
+      const precision = Math.round(META / juego.tirosUsados * 100);
+      finTitulo.textContent = `¡Nivel ${juego.nivel} completado!`;
+      finTexto.innerHTML = `La estrella brilla en lo alto.<br>Tiros: <span class="dato">${juego.tirosUsados}</span> · Precisión: <span class="dato">${precision}%</span>`
+        + (juego.nivel + 1 >= 4 ? `<br>Siguiente nivel: más rápido${nivelConfig(juego.nivel + 1).viento ? " y con viento" : ""}.` : "<br>El siguiente nivel será más rápido.");
+      btnSeguir.textContent = "Siguiente nivel";
+      btnSeguir.onclick = () => empezarNivel(juego.nivel + 1);
+    } else {
+      sonidos.perder();
+      finTitulo.textContent = "Se acabaron las esferas";
+      finTexto.innerHTML = `Atoraste <span class="dato">${juego.colgadas.length} de ${META}</span>. ¡Inténtalo otra vez!`;
+      btnSeguir.textContent = "Reintentar";
+      btnSeguir.onclick = () => empezarNivel(juego.nivel);
+    }
+    setTimeout(() => { capaFin.hidden = false; btnSeguir.focus(); }, gano ? 200 : 700);
+  }
+
+  document.getElementById("btnJugar").addEventListener("click", e => { e.stopPropagation(); empezarNivel(1); });
+
+  // ------------------------------------------------------------------ Controles
+  lienzo.addEventListener("pointerdown", e => { e.preventDefault(); lanzar(); });
+  addEventListener("keydown", e => {
+    if (e.code === "KeyM") { btnSonido.click(); return; }
+    if (e.code !== "Space" && e.code !== "Enter") return;
+    if (juego.estado === "jugando") { e.preventDefault(); lanzar(); }
+  });
+
+  // ------------------------------------------------------------------ Bucle principal
+  let anterior = performance.now();
+  function cuadro(ahora) {
+    const dt = Math.min(0.05, (ahora - anterior) / 1000);
+    anterior = ahora;
+    actualizar(dt);
+    dibujar();
+    requestAnimationFrame(cuadro);
+  }
+  requestAnimationFrame(cuadro);
+
+  // Acceso para pruebas automáticas (no afecta el juego normal)
+  window.__arbol = { juego, lanzar, enArbol, empezarNivel, META, PUNTA, Y_LANZADOR };
+})();
+</script>
+</body>
+</html>
