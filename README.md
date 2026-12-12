@@ -44,28 +44,28 @@ Cada nivel tiene un árbol de **otro color**.
 | 6 | Atorar **4 esferas** | Plateado | **Se va la luz**: las luces se apagan, la pantalla se oscurece y el árbol sólo reaparece a ratos, en destellos |
 | 7 | Atorar **5 esferas** | Rojo | El árbol **se mueve** de un lado a otro, con sus esferas |
 | 8 | Atorar **9 mini esferas** | Turquesa | Una vez sale un **bastón de caramelo comodín**: si se atora, el nivel se completa de golpe |
-| 9 | Juntar **4 esferas** | Rosa | Un **gatito** se pasea por las ramas y tira las esferas de un zarpazo; si le lanzas una encima, la avienta |
+| 9 | Juntar **4 esferas** | Rosa | **Tres gatitos** se pasean por las ramas y tiran las esferas de un zarpazo; si le lanzas una encima a un gato, la avienta |
 | 10 | **Una esfera gigante por piso** (4) | Verde | Cada piso tiene su color (su guirnalda y el indicador a la izquierda lo muestran); una gigante en otro piso o entre dos pisos se cae |
 | 11 | Atorar **6 esferas** | Morado | **Árbol espejo**: todo va al revés (si el lanzador está a la derecha, la esfera cae a la izquierda) y no hay mira |
 | 12 | Atorar **8 esferas** | Rojo | **Árbol giratorio**: las esferas (y las luces) dan la vuelta y se esconden por detrás; dos esferas no pueden quedar en el mismo lugar alrededor del tronco |
-| 13 | Atorar **8 esferas** | Dorado | **¡Noche Buena!** Todo junto: apagón, gatito, comodín y una bomba. Al ganar hay fuegos artificiales, "¡Feliz Navidad!" y se desbloquea la Piñata |
+| 13 | Atorar **8 esferas** | Dorado | **¡Noche Buena!** Todo junto: apagón, tres gatitos, comodín y una bomba. Al ganar hay fuegos artificiales, "¡Feliz Navidad!" y se desbloquea la Piñata |
 
 ## Modo Piñata
 
-Se desbloquea al completar el nivel 13. La piñata cuelga de una cuerda bajo el papel picado y se balancea con cada golpe.
+Se desbloquea al completar el nivel 13. La piñata cuelga de una cuerda bajo el papel picado, se balancea con cada golpe y **pierde un pico** por cada palo que le atinas. Al romperse **llueven dulces**: caramelos envueltos, paletas, bombones y bastones.
 
 | Piñata | Reto |
 |---|---|
 | 1 | Romperla con **5 golpes** |
 | 2 | Aparece en un **lugar al azar**, luego **se va la luz** y sólo se ve a ratos: hay que recordar dónde está (4 golpes) |
-| 3 | La piñata **se mueve** de un lado a otro (5 golpes) |
-| 4 | El lanzador y la barra de fuerza van **cada vez más rápido** con cada tiro (5 golpes) |
+| 3 | La piñata **se mueve** de lado a lado **y sube y baja**, y hay **dos tendederos de ropa** que a veces la tapan: si el palo le pega a la ropa, pierdes ("¡Tiraste la ropa!") (4 golpes) |
+| 4 | La piñata sube y baja, y el lanzador y la barra de fuerza van **cada vez más rápido** con cada tiro (5 golpes) |
 
 ## Cómo se juega
 
 - **Clic, toque o barra espaciadora**: lanza un adorno.
 - El **lanzador** (un trineo de bastón de caramelo) se mueve de lado a lado y la **barra de fuerza** (F) sube y baja.
-  Juntos deciden dónde cae la esfera; la **mira blanca** parpadeante marca ese punto.
+  Juntos deciden dónde cae la esfera; la **mira** (una cruz clara con borde oscuro) marca ese punto.
 - El adorno se atora si cae **sobre las ramas** y **sin tocar otro**. Si cae fuera del árbol o choca, se rompe en el suelo.
 - Al completar los adornos del nivel, la estrella baja a la punta. Cada nivel tiene un número limitado de tiros.
 - La **bomba** es negra con una mecha encendida y un aviso parpadeante: lánzala **fuera del árbol** para que explote en la nieve sin hacer daño.

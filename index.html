@@ -130,7 +130,7 @@
     8: { meta: 9,  tiros: 15, proyectil: "esfera",   paleta: "turquesa", bomba: false, tamano: "mini", comodin: true,
          velLanzador: 0.5, velFuerza: 0.8 },
     // Nivel 9: un gatito trepa por el árbol y tira las esferas; hay que juntar 4
-    9: { meta: 4,  tiros: 14, proyectil: "esfera",   paleta: "rosa",   bomba: false, gato: true,
+    9: { meta: 4,  tiros: 20, proyectil: "esfera",   paleta: "rosa",   bomba: false, gato: true,
          velLanzador: 0.5, velFuerza: 0.8 },
     // Nivel 10: una esfera gigante de distinto color en cada piso del árbol
     10: { meta: 4, tiros: 26, proyectil: "esfera",   paleta: "verde",  bomba: false, tamano: "gigante", porPiso: true,
@@ -142,7 +142,7 @@
     12: { meta: 8, tiros: 18, proyectil: "esfera",   paleta: "rojo",   bomba: false, gira: 0.11,
          velLanzador: 0.45, velFuerza: 0.72 },
     // Nivel 13: Noche Buena; todo junto: apagón, gatito, comodín y bomba
-    13: { meta: 8, tiros: 26, proyectil: "esfera",   paleta: "dorado", bomba: true, apagon: true, gato: true, comodin: true,
+    13: { meta: 8, tiros: 30, proyectil: "esfera",   paleta: "dorado", bomba: true, apagon: true, gato: true, comodin: true,
          velLanzador: 0.45, velFuerza: 0.72, final: true },
   };
 
@@ -150,8 +150,10 @@
   const PINATAS = {
     1: { golpes: 5, tiros: 10, velLanzador: 0.4,  velFuerza: 0.62 },
     2: { golpes: 4, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, apagon: true, azar: true },
-    3: { golpes: 5, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, mueve: { amplitud: 36, velocidad: 0.2 } },
-    4: { golpes: 5, tiros: 15, velLanzador: 0.36, velFuerza: 0.58, acelera: 1.09 },
+    // Desde la 3 la piñata también sube y baja; en la 3 hay dos tendederos de ropa que estorban
+    3: { golpes: 4, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, mueve: { amplitud: 36, velocidad: 0.2 },
+         subeBaja: { amplitud: 18, velocidad: 0.27 }, tendederos: true },
+    4: { golpes: 5, tiros: 15, velLanzador: 0.36, velFuerza: 0.58, acelera: 1.09, subeBaja: { amplitud: 18, velocidad: 0.3 } },
   };
   const ULTIMA_PINATA = 4;
   const CICLO_PALETAS = ["verde", "azul", "morado", "rosa", "turquesa", "dorado", "plata", "rojo"];
@@ -448,7 +450,7 @@
     nivel: 1, cfg: nivelConfig(1),
     tiempo: 0, tirosRestantes: 0, tirosUsados: 0,
     colgadas: [], vuelos: [], particulas: [], mensajes: [],
-    estrellas: [], viento: 0, faseL: 0, faseF: 0.25, modo: "arbol", rot: 0,
+    estrellas: [], viento: 0, faseL: 0, faseF: 0.25, modo: "arbol", rot: 0, gatos: [], tendederos: [],
     arboles: [],           // árboles del nivel: { cx, s, paleta, color (o null), meta, puestos }
     proximo: { color: 0, bomba: false },   // el adorno que está listo en el lanzador
     bombaEnTiro: 0,                        // número de tiro en el que sale la bomba (0 = sin bomba)
@@ -463,7 +465,7 @@
   function fuerza() { return triangular(juego.faseF); }
 
   function empezarNivel(n) {
-    juego.modo = "arbol"; juego.pinata = null;
+    juego.modo = "arbol"; juego.pinata = null; juego.tendederos = [];
     juego.nivel = n; juego.cfg = nivelConfig(n);
     juego.estado = "jugando"; juego.tiempo = 0; juego.faseL = 0; juego.faseF = 0.25; juego.rot = 0;
     juego.tirosRestantes = juego.cfg.tiros; juego.tirosUsados = 0;
@@ -495,7 +497,12 @@
     juego.bombaEnTiro = juego.cfg.bomba ? 2 + ((Math.random() * Math.max(1, juego.cfg.meta - 2)) | 0) : 0;
     juego.comodinEnTiro = juego.cfg.comodin ? 2 + ((Math.random() * 4) | 0) : 0;
     if (juego.comodinEnTiro && juego.comodinEnTiro === juego.bombaEnTiro) juego.comodinEnTiro++;
-    juego.gato = juego.cfg.gato ? { x: CX + 26, y: 168, dir: -1, estado: "espera", t: 2.5, objetivo: null, paso: 0 } : null;
+    // Tres gatitos (naranja, gris y blanco con negro), cada uno empieza en otra rama
+    juego.gatos = juego.cfg.gato ? [
+      { x: CX + 26, y: 168, dir: -1, estado: "espera", t: 2.5, objetivo: null, paso: 0, pelaje: 0 },
+      { x: CX - 30, y: 172, dir: 1,  estado: "espera", t: 4.0, objetivo: null, paso: 1, pelaje: 1 },
+      { x: CX,      y: 118, dir: 1,  estado: "espera", t: 5.5, objetivo: null, paso: 2, pelaje: 2 },
+    ] : [];
     juego.proximo = { color: elegirColor(-1), bomba: juego.bombaEnTiro === 1, comodin: false };
     nuevoViento();
     ocultarCapas();
@@ -511,11 +518,11 @@
     if (juego.cfg.apagon) mensaje("¿Y SI SE VA LA LUZ?", CX, 130, "#bfe3ff", 2);
     if (juego.cfg.comodin) mensaje("¡HAY UN COMODÍN!", CX, 130, "#ffd23f", 2.2);
     if (juego.cfg.porPiso) { juego.mensajes.pop(); mensaje("1 GIGANTE POR PISO", CX, 120, "#ffffff", 2.2); mensaje("DEL COLOR DE SU GUIRNALDA", CX, 130, "#bfe3ff", 2.4); }
-    if (juego.cfg.gato) mensaje("¡CUIDADO CON EL GATITO!", CX, juego.cfg.final ? 150 : 130, "#ffb3a8", 2.2);
+    if (juego.cfg.gato) mensaje("¡CUIDADO CON LOS GATITOS!", CX, juego.cfg.final ? 150 : 130, "#ffb3a8", 2.2);
     if (juego.cfg.espejo) mensaje("¡TODO AL REVÉS!", CX, 130, "#bfe3ff", 2.4);
     if (juego.cfg.gira) mensaje("¡EL ÁRBOL GIRA!", CX, 130, "#bfe3ff", 2.4);
     if (juego.cfg.final) { juego.mensajes = juego.mensajes.filter(m => m.t.startsWith("NIVEL"));
-      mensaje("¡NOCHE BUENA!", CX, 120, "#ffd23f", 2.4); mensaje("APAGÓN, GATITO, COMODÍN", CX, 130, "#ffffff", 2.6);
+      mensaje("¡NOCHE BUENA!", CX, 120, "#ffd23f", 2.4); mensaje("APAGÓN, GATITOS, COMODÍN", CX, 130, "#ffffff", 2.6);
       mensaje("Y UNA BOMBA", CX, 138, "#ff8a8a", 2.6); }
     if (juego.cfg.mueve) mensaje("¡EL ÁRBOL SE MUEVE!", CX, 130, "#bfe3ff", 2);
     if (juego.cfg.bomba) mensaje("¡CUIDADO: 1 BOMBA!", CX, 130, "#ff8a8a", 2.2);
@@ -556,15 +563,23 @@
     juego.estado = "jugando"; juego.tiempo = 0; juego.faseL = 0; juego.faseF = 0.25; juego.rot = 0;
     juego.tirosRestantes = c.tiros; juego.tirosUsados = 0; juego.aciertos = 0;
     juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
-    juego.estrellas = []; juego.arboles = []; juego.pisos = []; juego.gato = null; juego.quema = null; juego.quemado = false;
+    juego.estrellas = []; juego.arboles = []; juego.pisos = []; juego.gatos = []; juego.quema = null; juego.quemado = false;
     juego.bombaEnTiro = 0; juego.comodinEnTiro = 0; juego.viento = 0; juego.avisoApagon = false; juego.luzVuelve = 0;
     juego.felizNavidad = false;
     juego.proximo = { color: 0, bomba: false, comodin: false };
     const ax = c.azar ? Math.round(azar(42, 116)) : CX, largo = c.azar ? Math.round(azar(56, 118)) : 74;
-    juego.pinata = { ax, ay: 16, largo, ang: c.azar ? 0 : 0.25, vang: 0, golpes: 0, meta: c.golpes, rota: false, fase: 0, tRota: 0 };
+    juego.pinata = { ax, ay: 16, largo, largoBase: largo, ang: c.azar ? 0 : 0.25, vang: 0, golpes: 0, meta: c.golpes,
+                     rota: false, fase: 0, faseV: 0, tRota: 0 };
+    // Tendederos: dos cuerdas con ropa que se va recorriendo y a veces tapa la piñata
+    const prendas = ["camisa", "calcetin", "pantalon", "camisa", "calcetin"];
+    const coloresRopa = ["#e83b3b", "#3fa0ff", "#ffd23f", "#7dff5a", "#ff7ad1", "#f4f1e8", "#b05cff"];
+    juego.tendederos = c.tendederos ? [{ y: 62, vel: 13 }, { y: 116, vel: -10 }].map((t, i) => ({
+      ...t, prendas: [0, 1, 2].map(k => ({ x: 10 + k * 56 + i * 24, tipo: prendas[(k + i * 2) % prendas.length],
+                                           color: coloresRopa[(k * 3 + i * 2) % coloresRopa.length], cae: null })) })) : [];
+    juego.ropaTirada = null;
     ocultarCapas();
     mensaje(`PIÑATA ${n}`, CX, 150, "#ffd23f", 1.8);
-    const textos = { 1: `¡${c.golpes} GOLPES Y SE ROMPE!`, 2: "¡RECUERDA DÓNDE ESTÁ!", 3: "¡SE MUEVE!", 4: "¡CADA VEZ MÁS RÁPIDO!" };
+    const textos = { 1: `¡${c.golpes} GOLPES Y SE ROMPE!`, 2: "¡RECUERDA DÓNDE ESTÁ!", 3: "¡NO LE PEGUES A LA ROPA!", 4: "¡CADA VEZ MÁS RÁPIDO!" };
     mensaje(textos[n], CX, 160, "#ffffff", 2.2);
   }
 
@@ -579,18 +594,52 @@
       p.fase += dt * juego.cfg.mueve.velocidad;
       p.ax = Math.round(CX + Math.sin(p.fase * Math.PI * 2) * juego.cfg.mueve.amplitud);
     }
+    if (juego.cfg.subeBaja && !p.rota) {               // sube y baja (la cuerda se alarga y se acorta)
+      p.faseV += dt * juego.cfg.subeBaja.velocidad;
+      p.largo = p.largoBase + Math.sin(p.faseV * Math.PI * 2) * juego.cfg.subeBaja.amplitud;
+    }
+    // tendederos: la ropa se recorre por la cuerda
+    for (const t of juego.tendederos) for (const r of t.prendas) {
+      if (r.cae) { r.cae.vy += 300 * dt; r.cae.y += r.cae.vy * dt; r.cae.x += r.cae.vx * dt; r.cae.giro += dt * 6; continue; }
+      if (juego.estado === "jugando") { r.x += t.vel * dt; if (r.x > W + 8) r.x -= W + 24; if (r.x < -16) r.x += W + 24; }
+    }
+    if (juego.estado === "ropa" && juego.tiempo - juego.ropaTirada > 1.6) terminarNivel(false, "ropa");
     // péndulo con amortiguación
     p.vang += -Math.sin(p.ang) * (420 / p.largo) * dt;
     p.vang *= 1 - 1.6 * dt;
     p.ang += p.vang * dt;
-    if (p.rota && juego.estado === "estrella" && juego.tiempo - p.tRota > 2.8) terminarNivel(true);
+    if (p.rota && p.lluvia > 0) {                       // lluvia de dulces desde el cielo
+      p.lluvia -= dt;
+      if (Math.random() < dt * 22) juego.particulas.push(nuevoDulce(azar(6, 144), -4, azar(-15, 15), azar(10, 40)));
+    }
+    if (p.rota && juego.estado === "estrella" && juego.tiempo - p.tRota > 3.4) terminarNivel(true);
   }
+
+  // Caja de cada prenda colgada (para dibujarla y para saber si el palo le pegó)
+  const TAMANO_ROPA = { camisa: [11, 9], pantalon: [8, 12], calcetin: [4, 8] };
+  function cajaPrenda(t, r) { const [w, h] = TAMANO_ROPA[r.tipo]; return { x: Math.round(r.x), y: t.y + 1, w, h }; }
 
   function resolverPalo(v) {
     const p = juego.pinata, c = posPinata();
+    for (const t of juego.tendederos) for (const r of t.prendas) {      // ¿le dio a la ropa?
+      if (r.cae) continue;
+      const k = cajaPrenda(t, r);
+      if (v.x >= k.x - 1 && v.x <= k.x + k.w && v.y >= k.y - 1 && v.y <= k.y + k.h) {
+        r.cae = { x: r.x, y: t.y + 1, vx: azar(-30, 30), vy: -40, giro: 0 };
+        v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
+        juego.estado = "ropa"; juego.ropaTirada = juego.tiempo;
+        sonidos.fallar(); mensaje("¡TIRASTE LA ROPA!", CX, 40, "#ff8a8a", 2, true);
+        return;
+      }
+    }
     const d = Math.hypot(v.x - c.x, v.y - c.y);
     if (!p.rota && d <= ALCANCE_GOLPE) {
       p.golpes++; juego.aciertos++;
+      // se cae un pico de la piñata
+      const kPico = ORDEN_PICOS[(p.golpes - 1) % 7], aPico = -Math.PI / 2 + kPico * Math.PI * 2 / 7 + p.ang * 0.5;
+      for (let i = 0; i < 14; i++) juego.particulas.push({ x: c.x + Math.cos(aPico) * azar(14, 26), y: c.y + Math.sin(aPico) * azar(14, 26),
+        vx: Math.cos(aPico) * azar(20, 50) + azar(-10, 10), vy: Math.sin(aPico) * 30 - 20, vida: azar(0.8, 1.4),
+        color: i % 4 === 0 ? "#ffffff" : COLORES_PINATA[kPico], g: 260, suelo: true });
       p.vang += (v.x < c.x ? 1 : -1) * azar(0.7, 1.1);
       for (let i = 0; i < 8; i++) juego.particulas.push({ x: c.x, y: c.y, vx: azar(-50, 50), vy: azar(-60, 10), vida: azar(0.4, 0.8),
         color: ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a"][i % 4], g: 120 });
@@ -605,14 +654,20 @@
     }
   }
 
+  const COLORES_PINATA = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a", "#ff9a3c", "#b05cff", "#ff5a5a"];
+  const ORDEN_PICOS = [0, 3, 6, 2, 5, 1, 4];     // orden en que se caen los picos (repartidos)
+  const TIPOS_DULCE = ["envuelto", "paleta", "envuelto", "bombon", "baston"];
+  const nuevoDulce = (x, y, vx, vy) => ({ x, y, vx, vy, vida: azar(3.5, 5), g: 240, suelo: true,
+    dulce: TIPOS_DULCE[(Math.random() * TIPOS_DULCE.length) | 0], color: COLORES[(Math.random() * COLORES.length) | 0][0] });
+
   function romperPinata() {
     const p = juego.pinata, c = posPinata();
     p.rota = true; p.tRota = juego.tiempo;
     juego.estado = "estrella";
     juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
-    const dulces = ["#e83b3b", "#ffd23f", "#3fa0ff", "#b05cff", "#ff7ad1", "#4dff88", "#ffffff", "#ff9a3c"];
-    for (let i = 0; i < 70; i++) juego.particulas.push({ x: c.x + azar(-4, 4), y: c.y + azar(-4, 4), vx: azar(-70, 70), vy: azar(-120, 10),
-      vida: azar(2.5, 4), color: dulces[i % dulces.length], g: 240, suelo: true, dulce: i % 3 === 0 });
+    // ¡dulces! salen de la piñata y luego llueven desde arriba
+    for (let i = 0; i < 40; i++) juego.particulas.push(nuevoDulce(c.x + azar(-6, 6), c.y + azar(-6, 6), azar(-80, 80), azar(-140, 0)));
+    p.lluvia = 2.4;
     for (let i = 0; i < 40; i++) juego.particulas.push({ x: c.x, y: c.y, vx: azar(-90, 90), vy: azar(-140, -20),
       vida: azar(0.8, 1.6), color: ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a"][i % 4], g: 60 });
     sonidos.explosion(); setTimeout(() => sonidos.estrella(), 250);
@@ -671,7 +726,7 @@
       else otroPiso = juego.pisos[iPiso].puesto || juego.pisos[iPiso].color !== v.color;
     }
     // El gatito estorba: si la esfera le cae encima, la avienta
-    const sobreGato = juego.gato && Math.abs(x - juego.gato.x) < 6 && Math.abs(y - juego.gato.y) < 5;
+    const sobreGato = juego.gatos.some(g => Math.abs(x - g.x) < 6 && Math.abs(y - g.y) < 5);
     if (sobreGato && !v.bomba) {
       v.fase = "cayendo"; v.vx = azar(-40, 40); v.vy = -60;
       sonidos.miau(); mensaje("¡EL GATO!", Math.min(W - 22, Math.max(22, x)), Math.max(12, y - 10), "#ffb3a8", 0.9);
@@ -758,7 +813,8 @@
 
   function quemarArbol(x, y) {
     juego.estado = "quemando";
-    if (juego.gato) { juego.particulas.push(...Array.from({ length: 8 }, () => ({ x: juego.gato.x, y: juego.gato.y, vx: azar(-60, 60), vy: azar(-90, -30), vida: 0.6, color: "#f0a040", g: 200 }))); juego.gato = null; }
+    for (const g of juego.gatos) juego.particulas.push(...Array.from({ length: 8 }, () => ({ x: g.x, y: g.y, vx: azar(-60, 60), vy: azar(-90, -30), vida: 0.6, color: PELAJES[g.pelaje][0], g: 200 })));
+    juego.gatos = [];
     juego.quema = { t: 0, x, y, flash: 1 };
     explosion(x, y, 70);
     // Todos los adornos se caen
@@ -783,8 +839,7 @@
     }
     return { x: CX, y: 160 };
   }
-  function actualizarGato(dt) {
-    const g = juego.gato;
+  function actualizarGato(g, dt) {
     g.paso += dt;
     if (juego.estado !== "jugando") { g.estado = "feliz"; return; }
     if (g.estado === "espera") {
@@ -792,7 +847,7 @@
       if (g.t <= 0) {
         // 60 %: va por una esfera (si hay); si no, a un punto cualquiera de las ramas
         const presas = juego.colgadas.filter(c => !c.comodin);
-        if (presas.length && Math.random() < 0.7) {
+        if (presas.length && Math.random() < 0.55) {
           const presa = presas[(Math.random() * presas.length) | 0];
           g.objetivo = { x: presa.x + (presa.x > g.x ? -5 : 5), y: presa.y + 1, presa };
         } else g.objetivo = { ...puntoEnRamas(), presa: null };
@@ -803,7 +858,7 @@
       const vel = 15;
       if (dist < 1.5) {
         if (g.objetivo.presa && juego.colgadas.includes(g.objetivo.presa)) { g.estado = "zarpazo"; g.t = 0.55; }
-        else { g.estado = "espera"; g.t = azar(0.6, 1.4); }
+        else { g.estado = "espera"; g.t = azar(1.0, 2.2); }
       } else {
         g.x += dx / dist * vel * dt; g.y += dy / dist * vel * dt;
         if (Math.abs(dx) > 0.5) g.dir = Math.sign(dx);
@@ -819,7 +874,7 @@
           sonidos.miau();
           mensaje("¡MIAU!", Math.round(g.x), Math.round(g.y) - 10, "#ffb3a8", 0.9);
         }
-        g.estado = "espera"; g.t = azar(1.2, 2.2);
+        g.estado = "espera"; g.t = azar(2.0, 3.4);
       }
     }
   }
@@ -873,7 +928,7 @@
       juego.faseMovimiento = (juego.faseMovimiento || 0) + dt * m.velocidad * vel;
       a0.cx = Math.round(CX + Math.sin(juego.faseMovimiento * Math.PI * 2) * m.amplitud);
     }
-    if (juego.gato) actualizarGato(dt);
+    for (const g of juego.gatos) actualizarGato(g, dt);
     if (juego.modo === "pinata" && juego.pinata) actualizarPinata(dt);
     if (juego.cfg.gira) juego.rot += dt * juego.cfg.gira * Math.PI * 2 * (juego.estado === "jugando" ? 1 : 0.4);
     for (const c of juego.colgadas) {
@@ -998,9 +1053,12 @@
     if (Math.floor(juego.tiempo * 6) % 2) px("#fff4b8", x + 3, y - 5);   // destello
   }
 
+  const PELAJES = [["#f0a040", "#c06a20", "#fff1dc"],    // naranja atigrado
+                   ["#9a9aa8", "#6a6a78", "#e8e8f0"],    // gris
+                   ["#f4f1e8", "#2a2a30", "#ffffff"]];   // blanco con manchas negras
   function dibujarGato(g) {
     const x = Math.round(g.x), y = Math.round(g.y), d = g.dir;
-    const n = "#f0a040", o = "#c06a20", b = "#fff1dc";
+    const [n, o, b] = PELAJES[g.pelaje || 0];
     const andar = g.estado === "camina" && Math.floor(g.paso * 8) % 2;
     // cuerpo
     px(n, x - 4, y - 2, 8, 4); px(o, x - 2 * d - 1, y - 2, 1, 4); px(o, x, y - 2, 1, 4);
@@ -1038,7 +1096,9 @@
     const colores = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a", "#ff9a3c", "#b05cff", "#ff5a5a"];
     const R = RADIO_PINATA;
     // 7 picos (conos) alrededor del cuerpo, cada uno con su borla de papel
+    const sinPico = new Set(ORDEN_PICOS.slice(0, p.golpes));        // cada golpe le quita un pico
     for (let k = 0; k < 7; k++) {
+      if (sinPico.has(k)) continue;
       const a = -Math.PI / 2 + k * Math.PI * 2 / 7 + p.ang * 0.5;
       const ux = Math.cos(a), uy = Math.sin(a), largo = 15;
       for (let t = 0; t <= largo; t++) {
@@ -1074,6 +1134,40 @@
                     "#ff9a3c": "#c0601a", "#b05cff": "#6a2aa8", "#ff5a5a": "#b02a2a" };
   const sombraDe = c => SOMBRAS[c] || c;
 
+  function dibujarDulce(d) {
+    const x = Math.round(d.x), y = Math.round(d.y), c = d.color;
+    if (d.dulce === "envuelto") { px(c, x - 1, y - 1, 3, 3); px("#ffffff", x - 1, y - 1); px(c, x - 3, y - 1, 1, 3); px(c, x - 2, y); px(c, x + 3, y - 1, 1, 3); px(c, x + 2, y); }
+    else if (d.dulce === "paleta") { px(c, x - 1, y - 3, 3, 3); px("#ffffff", x, y - 2); px("#f4f1e8", x, y, 1, 3); }
+    else if (d.dulce === "bombon") { px("#ffd0ef", x - 1, y - 1, 3, 3); px("#ffffff", x - 1, y - 1); px("#ff7ad1", x + 1, y + 1); }
+    else { px("#e83b3b", x, y - 2, 2, 1); px("#ffffff", x + 1, y - 1); px("#e83b3b", x + 1, y); px("#ffffff", x + 1, y + 1); px("#e83b3b", x + 1, y + 2); }
+  }
+
+  function dibujarPrenda(r, x, y) {
+    const c = r.color, s2 = sombraDe2(c);
+    if (r.tipo === "camisa") {
+      px(c, x, y, 11, 3); px(c, x + 2, y + 3, 7, 6); px(s2, x + 2, y + 8, 7, 1); px(s2, x, y + 2, 2, 1); px(s2, x + 9, y + 2, 2, 1);
+      px("#ffffff", x + 5, y, 1, 2);
+    } else if (r.tipo === "pantalon") {
+      px(c, x, y, 8, 4); px(c, x, y + 4, 3, 8); px(c, x + 5, y + 4, 3, 8); px(s2, x, y + 11, 3, 1); px(s2, x + 5, y + 11, 3, 1); px("#4a3a20", x, y + 1, 8, 1);
+    } else {
+      px(c, x, y, 3, 6); px(c, x, y + 5, 4, 3); px("#ffffff", x, y, 3, 1);
+    }
+    px("#c08a50", x + 1, y - 1, 1, 2); px("#c08a50", x + (r.tipo === "calcetin" ? 2 : 6), y - 1, 1, 2);   // pinzas
+  }
+  const sombraDe2 = c => ({ "#e83b3b": "#9e1f2a", "#3fa0ff": "#1f4fa8", "#ffd23f": "#c98a12", "#7dff5a": "#3fae2a",
+                            "#ff7ad1": "#b03a8a", "#f4f1e8": "#b8b4a8", "#b05cff": "#6a2aa8" })[c] || c;
+
+  function dibujarTendederos() {
+    for (const t of juego.tendederos) {
+      for (let x = 0; x < W; x++) px("#d8d0c0", x, t.y + Math.round(Math.sin(x / W * Math.PI) * 2));
+      px("#7a4a22", 0, t.y - 2, 2, 6); px("#7a4a22", W - 2, t.y - 2, 2, 6);           // postes
+      for (const r of t.prendas) {
+        if (r.cae) dibujarPrenda(r, Math.round(r.cae.x), Math.round(r.cae.y));
+        else dibujarPrenda(r, Math.round(r.x), t.y + 1 + Math.round(Math.sin(r.x / W * Math.PI) * 2));
+      }
+    }
+  }
+
   function dibujarEscenaPinata() {
     const p = juego.pinata;
     // papel picado colgando arriba
@@ -1089,6 +1183,7 @@
       if (p) {                                          // cuerda colgando sola
         for (let i = 0; i < 18; i++) px("#d8c08a", p.ax + Math.round(Math.sin(juego.tiempo * 2) * i * 0.05), p.ay + i);
       }
+      dibujarTendederos();
       return;
     }
     const c = posPinata();
@@ -1099,6 +1194,7 @@
       px(i % 4 === 0 ? "#b89a60" : "#d8c08a", Math.round(p.ax + (c.x - p.ax) * t), Math.round(p.ay + (c.y - p.ay) * t));
     }
     dibujarPinata(c.x, c.y, p);
+    dibujarTendederos();
   }
 
   function dibujarAdorno(x, y, a, escala = 1) {
@@ -1155,8 +1251,13 @@
     if (juego.estado !== "jugando" || juego.tirosRestantes <= 0 || juego.cfg.espejo) return;
     // Punto donde caería la esfera si se lanzara ahora
     const x = Math.round(posLanzador() + juego.viento), y = Math.round(Y_LANZADOR - (18 + fuerza() * 196));
-    const parpadeo = Math.floor(juego.tiempo * 6) % 2 ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.4)";
-    px(parpadeo, x - 4, y, 2, 1); px(parpadeo, x + 3, y, 2, 1); px(parpadeo, x, y - 4, 1, 2); px(parpadeo, x, y + 3, 1, 2);
+    // Cruz grande de color claro con contorno oscuro para que destaque sobre cualquier fondo
+    const claro = Math.floor(juego.tiempo * 5) % 2 ? "#ffffff" : "#fff3a8", borde = "#160c2a";
+    const brazos = [[-9, -1, 6, 3], [4, -1, 6, 3], [-1, -9, 3, 6], [-1, 4, 3, 6]];   // [dx, dy, ancho, alto] con borde
+    for (const [dx, dy, w, h] of brazos) px(borde, x + dx, y + dy, w, h);
+    px(borde, x - 2, y - 2, 5, 5);
+    for (const [dx, dy, w, h] of brazos) px(claro, x + dx + (w > h ? 0 : 1), y + dy + (w > h ? 1 : 0), w > h ? w : 1, w > h ? 1 : h);
+    px(claro, x - 1, y, 3, 1); px(claro, x, y - 1, 1, 3);                            // punto central
   }
 
   const INICIO_APAGON = 2.2, FIN_OSCURECER = 2.9, PERIODO_DESTELLO = 2.0, DURA_DESTELLO = 0.4;
@@ -1238,11 +1339,11 @@
       if (borde === 1 && Math.sin(juego.tiempo * 2.5 + c.brillo) > 0.93) px("#ffffff", c.x - 2, c.y - 3);
     }
 
-    if (juego.gato) dibujarGato(juego.gato);
+    for (const g of juego.gatos) dibujarGato(g);
 
     for (const e of juego.estrellas) dibujarEstrella(juego.arboles[e.arbol].cx, Math.round(e.y), e.lista ? juego.tiempo : 0);
 
-    for (const p of juego.particulas) px(p.color, p.x, p.y);
+    for (const p of juego.particulas) { if (p.dulce) dibujarDulce(p); else px(p.color, p.x, p.y); }
     for (const c of copos) px("#ffffff", c.x, c.y);
 
     // Apagón (nivel 6): la pantalla se oscurece y el árbol sólo se ve a ratos
@@ -1376,7 +1477,7 @@
   }
 
   function mostrarPanel() {
-    juego.estado = "inicio"; juego.modo = "arbol"; juego.arboles = []; juego.pinata = null; juego.gato = null;
+    juego.estado = "inicio"; juego.modo = "arbol"; juego.arboles = []; juego.pinata = null; juego.gatos = []; juego.tendederos = [];
     juego.colgadas = []; juego.vuelos = []; juego.estrellas = []; juego.mensajes = []; juego.quemado = false;
     juego.cfg = nivelConfig(1);
     construirPanel();
@@ -1391,12 +1492,12 @@
   function describirNivel(n) {
     const c = nivelConfig(n);
     const cosa = c.proyectil === "caramelo" ? "caramelos" : "esferas";
-    if (c.final) return `Nivel ${n}: <span class="dato">¡Noche Buena!</span> Atora ${c.meta} esferas con todo junto: apagón, gatito, comodín y una bomba que debes fallar.`;
+    if (c.final) return `Nivel ${n}: <span class="dato">¡Noche Buena!</span> Atora ${c.meta} esferas con todo junto: apagón, tres gatitos, comodín y una bomba que debes fallar.`;
     if (c.espejo) return `Nivel ${n}: <span class="dato">árbol espejo</span>. Todo va al revés: si el lanzador está a la derecha, la esfera cae a la izquierda. Atora ${c.meta}.`;
     if (c.gira) return `Nivel ${n}: el árbol <span class="dato">gira</span> y las esferas se esconden por detrás. Atora ${c.meta} sin que choquen.`;
     if (c.comodin) return `Nivel ${n}: atora <span class="dato">${c.meta} mini esferas</span>... o atora el <span class="dato">bastón comodín</span> cuando salga y el nivel queda completo.`;
     if (c.porPiso) return `Nivel ${n}: <span class="dato">esferas gigantes</span>. Coloca una en cada piso del árbol, del <span class="dato">color de su guirnalda</span>.`;
-    if (c.gato) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span>... pero un <span class="dato">gatito</span> trepa por el árbol y las tira.`;
+    if (c.gato) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span>... pero <span class="dato">tres gatitos</span> trepan por el árbol y las tiran.`;
     if (c.proyectil === "estrella") return `Nivel ${n}: un <span class="dato">arbolito</span> de un tercio del tamaño. Sólo tienes que <span class="dato">lanzar la estrella</span> a su punta.`;
     if (c.apagon) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span>... pero <span class="dato">se va a ir la luz</span> y el árbol sólo se verá a ratos.`;
     if (c.mueve) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span> en un árbol que <span class="dato">se mueve</span> de un lado a otro.`;
@@ -1408,7 +1509,7 @@
     return t + ".";
   }
 
-  function terminarPinata(gano) {
+  function terminarPinata(gano, motivo = "") {
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
     if (gano) {
@@ -1422,7 +1523,7 @@
       } else {
         finTitulo.textContent = `¡Piñata ${juego.nivel} rota!`;
         const siguiente = { 2: "aparece en un lugar al azar y luego <span class=\"dato\">se va la luz</span>",
-                            3: "<span class=\"dato\">se mueve</span> de un lado a otro",
+                            3: "<span class=\"dato\">se mueve</span> de lado a lado y de arriba abajo, y hay <span class=\"dato\">tendederos de ropa</span> que estorban",
                             4: "el lanzador va <span class=\"dato\">cada vez más rápido</span>" }[juego.nivel + 1];
         finTexto.innerHTML = `¡Llueven dulces!<br>Palos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span><br><br>Piñata ${juego.nivel + 1}: ${siguiente}.`;
         btnSeguir.textContent = "Siguiente piñata";
@@ -1430,6 +1531,13 @@
       }
     } else {
       sonidos.perder();
+      if (motivo === "ropa") {
+        finTitulo.textContent = "¡Tiraste la ropa!";
+        finTexto.innerHTML = `El palo le pegó a la ropa del tendedero y se cayó al suelo. ¡Ahora a lavarla otra vez!<br>Espera a que la piñata quede <span class="dato">libre</span> de ropa y vuelve a intentarlo.`;
+        btnSeguir.textContent = "Reintentar"; btnSeguir.onclick = () => empezarPinata(juego.nivel);
+        setTimeout(() => { capaFin.hidden = false; btnSeguir.focus(); }, 300);
+        return;
+      }
       finTitulo.textContent = "Se acabaron los palos";
       finTexto.innerHTML = `La piñata aguantó: le diste <span class="dato">${juego.pinata.golpes} de ${juego.pinata.meta}</span> golpes. ¡Inténtalo otra vez!`;
       btnSeguir.textContent = "Reintentar";
@@ -1439,7 +1547,7 @@
   }
 
   function terminarNivel(gano, motivo = "") {
-    if (juego.modo === "pinata") { terminarPinata(gano); return; }
+    if (juego.modo === "pinata") { terminarPinata(gano, motivo); return; }
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
     const cosas = juego.cfg.proyectil === "caramelo" ? "caramelos" : "esferas";
@@ -1469,7 +1577,7 @@
       sonidos.perder();
       finTitulo.textContent = `Se acabaron los tiros`;
       finTexto.innerHTML = juego.cfg.gato
-        ? `Lograste tener <span class="dato">${juego.arboles[0].puestos} de ${juego.cfg.meta}</span> a la vez. El gatito es rápido: lanza seguido y lejos de él. ¡Inténtalo otra vez!`
+        ? `Lograste tener <span class="dato">${juego.arboles[0].puestos} de ${juego.cfg.meta}</span> a la vez. Los gatitos son rápidos: lanza seguido y lejos de ellos. ¡Inténtalo otra vez!`
         : juego.cfg.porPiso
         ? `Pisos completos: <span class="dato">${juego.pisos.filter(p => p.puesto).length} de 4</span>. Cada gigante va en el piso de su color. ¡Inténtalo otra vez!`
         : juego.cfg.proyectil === "estrella"
