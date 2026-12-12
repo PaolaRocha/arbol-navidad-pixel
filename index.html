@@ -101,12 +101,12 @@
     // Nivel 8: 9 mini esferas... o un bastón de caramelo comodín que completa el nivel de golpe
     8: { meta: 9,  tiros: 15, proyectil: "esfera",   paleta: "turquesa", bomba: false, tamano: "mini", comodin: true,
          velLanzador: 0.5, velFuerza: 0.8 },
-    // Nivel 9: una esfera gigante de distinto color en cada piso del árbol
-    9: { meta: 4,  tiros: 26, proyectil: "esfera",   paleta: "verde",  bomba: false, tamano: "gigante", porPiso: true,
-         velLanzador: 0.45, velFuerza: 0.72 },
-    // Nivel 10: un gatito trepa por el árbol y tira las esferas; hay que juntar 4
-    10: { meta: 4, tiros: 14, proyectil: "esfera",   paleta: "rosa",   bomba: false, gato: true,
+    // Nivel 9: un gatito trepa por el árbol y tira las esferas; hay que juntar 4
+    9: { meta: 4,  tiros: 14, proyectil: "esfera",   paleta: "rosa",   bomba: false, gato: true,
          velLanzador: 0.5, velFuerza: 0.8 },
+    // Nivel 10: una esfera gigante de distinto color en cada piso del árbol
+    10: { meta: 4, tiros: 26, proyectil: "esfera",   paleta: "verde",  bomba: false, tamano: "gigante", porPiso: true,
+         velLanzador: 0.45, velFuerza: 0.72 },
   };
   const CICLO_PALETAS = ["verde", "azul", "morado", "rosa", "turquesa", "dorado", "plata", "rojo"];
   const nivelConfig = n => ({
@@ -616,7 +616,7 @@
     juego.estrellas.push({ arbol: iArbol, y: -14, t: 0, lista: false });
   }
 
-  // ------------------------------------------------------------------ Gatito (nivel 10)
+  // ------------------------------------------------------------------ Gatito (nivel 9)
   // Camina por las ramas; a veces va hacia una esfera y le da un zarpazo para tirarla.
   function puntoEnRamas() {
     for (let i = 0; i < 200; i++) {

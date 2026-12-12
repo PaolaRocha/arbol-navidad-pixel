@@ -13,9 +13,9 @@ las ramas y, al completar los que pide el nivel, la estrella corona el árbol. P
 |---|---|---|---|
 | ![Dos árboles, cada uno con su estrella](docs/captura_dos_arboles.png) | ![Arbolito dorado y la estrella en el aire](docs/captura_arbolito.png) | ![Pantalla a oscuras con el árbol apenas visible](docs/captura_apagon.png) | ![Árbol rojo que se mueve con sus esferas](docs/captura_movimiento.png) |
 
-| Nivel 8: el comodín | Nivel 9: gigantes por piso | Nivel 10: el gatito |
+| Nivel 8: el comodín | Nivel 9: el gatito | Nivel 10: gigantes por piso |
 |---|---|---|
-| ![Bastón de caramelo comodín listo para lanzarse](docs/captura_comodin.png) | ![Una esfera gigante en cada piso](docs/captura_pisos.png) | ![Gatito dando un zarpazo a una esfera](docs/captura_gatito.png) |
+| ![Bastón de caramelo comodín listo para lanzarse](docs/captura_comodin.png) | ![Gatito dando un zarpazo a una esfera](docs/captura_gatito.png) | ![Una esfera gigante en cada piso](docs/captura_pisos.png) |
 
 ## Niveles
 
@@ -31,8 +31,8 @@ Cada nivel tiene un árbol de **otro color**.
 | 6 | Atorar **4 esferas** | Plateado | **Se va la luz**: las luces se apagan, la pantalla se oscurece y el árbol sólo reaparece a ratos, en destellos |
 | 7 | Atorar **5 esferas** | Rojo | El árbol **se mueve** de un lado a otro, con sus esferas |
 | 8 | Atorar **9 mini esferas** | Turquesa | Una vez sale un **bastón de caramelo comodín**: si se atora, el nivel se completa de golpe |
-| 9 | **Una esfera gigante por piso** (4) | Verde | Cada piso tiene su color (su guirnalda y el indicador a la izquierda lo muestran); una gigante en otro piso o entre dos pisos se cae |
-| 10 | Juntar **4 esferas** | Rosa | Un **gatito** se pasea por las ramas y tira las esferas de un zarpazo; si le lanzas una encima, la avienta |
+| 9 | Juntar **4 esferas** | Rosa | Un **gatito** se pasea por las ramas y tira las esferas de un zarpazo; si le lanzas una encima, la avienta |
+| 10 | **Una esfera gigante por piso** (4) | Verde | Cada piso tiene su color (su guirnalda y el indicador a la izquierda lo muestran); una gigante en otro piso o entre dos pisos se cae |
 | 11 en adelante | Atorar **10** adornos | Va rotando de color | Más rápido, con **viento** y una bomba en cada nivel |
 
 ## Cómo se juega
