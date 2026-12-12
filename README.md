@@ -31,6 +31,10 @@ Juego de navegador en **pixel art** con dos modos, elegibles desde el **panel** 
 |---|---|---|
 | ![Piñata de picos con tendederos de ropa](docs/captura_pinata.png) | ![Lluvia de dulces y confeti](docs/captura_pinata_rota.png) | ![Mesa servida con el pavo y las velas encendidas](docs/captura_cena.png) |
 
+| Mira verde: ¡al objetivo! | Mira roja: la bomba va a la mesa |
+|---|---|
+| ![Mira verde sobre la mesa](docs/captura_mira_verde.png) | ![Mira roja sobre la mesa con la bomba lista](docs/captura_mira_roja.png) |
+
 ## Niveles
 
 Cada nivel tiene un árbol de **otro color**.
@@ -66,7 +70,9 @@ Se desbloquea al completar el nivel 13. La piñata cuelga de una cuerda bajo el 
 
 - **Clic, toque o barra espaciadora**: lanza un adorno.
 - El **lanzador** (un trineo de bastón de caramelo) se mueve de lado a lado y la **barra de fuerza** (F) sube y baja.
-  Juntos deciden dónde cae la esfera; la **mira** (una cruz clara con borde oscuro) marca ese punto.
+  Juntos deciden dónde cae la esfera; la **mira** (una cruz con borde oscuro) marca ese punto y cambia de color:
+  **verde** cuando apunta al objetivo, **roja** cuando apunta a algo que estorba (otra esfera, un gato, la ropa, un niño,
+  o la mesa/el árbol si lo que sigue es una bomba) y clara en otro caso. A oscuras, durante los apagones, no cambia de color.
 - El adorno se atora si cae **sobre las ramas** y **sin tocar otro**. Si cae fuera del árbol o choca, se rompe en el suelo.
 - Al completar los adornos del nivel, la estrella baja a la punta. Cada nivel tiene un número limitado de tiros.
 - La **bomba** es negra con una mecha encendida y un aviso parpadeante: lánzala **fuera del árbol** para que explote en la nieve sin hacer daño.
@@ -86,7 +92,7 @@ Se desbloquea al romper las 4 piñatas. En el comedor hay una mesa con mantel, u
 
 | Cena | Reto |
 |---|---|
-| 1 | Lanzar **5 platillos** (tamal, ponche, buñuelo, ensalada de manzana, pan) a la mesa. Sólo cuentan los que **caen sobre la mesa**, sin chocar con el pavo, las velas u otro plato. Unos **niños cruzan corriendo** y pueden tirar la comida. Sale **una bomba**: si llega a la mesa, **¡la cena se quemó!** Al ganar se encienden las velas y aparece **"¡A comer!"** |
+| 1 | Lanzar **5 platillos** (tamal, ponche, buñuelo, ensalada de manzana, pan) a la mesa. Cuenta **toda la mesa** (superficie y mantel); el platillo se acomoda solo en un lugar libre junto al pavo. De vez en cuando **un niño cruza corriendo** y puede tirar la comida. Sale **una bomba**: si llega a la mesa, **¡la cena se quemó!** Al ganar se encienden las velas y aparece **"¡A comer!"** |
 
 ## Probar todo sin desbloquear
 

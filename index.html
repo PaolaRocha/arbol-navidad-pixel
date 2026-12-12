@@ -572,7 +572,11 @@
   const COMIDAS = [
     { nombre: "TAMAL" }, { nombre: "PONCHE" }, { nombre: "BUÑUELO" }, { nombre: "ENSALADA" }, { nombre: "PAN" },
   ];
-  const sobreMesa = (x, y) => x >= MESA.x0 && x <= MESA.x1 && y >= MESA.y0 && y <= MESA.y1;
+  // Zona de acierto: toda la mesa, desde arriba del pavo y las velas hasta el borde del mantel
+  const ZONA_MESA = { x0: MESA.x0 - 6, x1: MESA.x1 + 6, y0: 126, y1: MESA.y1 + 15 };
+  const sobreMesa = (x, y) => x >= ZONA_MESA.x0 && x <= ZONA_MESA.x1 && y >= ZONA_MESA.y0 && y <= ZONA_MESA.y1;
+  // Lugares donde se acomodan los platillos (a los lados del pavo, en dos filas)
+  const LUGARES = [[44, 146], [110, 146], [58, 155], [96, 155], [42, 156], [124, 155], [124, 145], [60, 144]];
 
   function empezarCena(n) {
     juego.partida = (juego.partida || 0) + 1;
@@ -591,7 +595,7 @@
     juego.cena = { comidas: [], velas: false, quemada: false, tFin: 0,
       ninos: Array.from({ length: c.ninos }, (_, i) => ({
         x: i % 2 ? W + 12 : -12, pie: i % 2 ? 178 : 171, dir: i % 2 ? -1 : 1, vel: azar(34, 46),
-        espera: 1.4 + i * 1.8, paso: 0, ropa: ["#e83b3b", "#2fa54a", "#3fa0ff"][i % 3], pelo: ["#5a3416", "#1a1a20", "#c98a12"][i % 3],
+        espera: 2.0 + i * 3.5, paso: 0, ropa: ["#e83b3b", "#2fa54a", "#3fa0ff"][i % 3], pelo: ["#5a3416", "#1a1a20", "#c98a12"][i % 3],
         atrapa: 0 })) };
     ocultarCapas();
     mensaje(`CENA ${n}`, CX, 100, "#ffd23f", 1.8);
@@ -608,10 +612,15 @@
     const cena = juego.cena;
     for (const n of cena.ninos) {                       // niños que cruzan corriendo
       n.atrapa = Math.max(0, n.atrapa - dt);
-      if (n.espera > 0) { n.espera -= dt; continue; }
+      if (n.espera > 0) {
+        n.espera -= dt;
+        // sólo sale si ningún otro niño está cruzando
+        if (n.espera <= 0 && cena.ninos.some(o => o !== n && o.espera <= 0)) n.espera = azar(0.8, 1.6);
+        continue;
+      }
       n.paso += dt; n.x += n.dir * n.vel * dt;
       if ((n.dir > 0 && n.x > W + 14) || (n.dir < 0 && n.x < -14)) {   // salió: espera y vuelve en sentido contrario
-        n.dir *= -1; n.espera = azar(0.8, 2.6); n.vel = azar(34, 50);
+        n.dir *= -1; n.espera = azar(2.2, 4.5); n.vel = azar(34, 46);
       }
     }
     if (cena.quemada) {                                  // humo saliendo de la mesa
@@ -648,10 +657,11 @@
       return;
     }
     if (!sobreMesa(x, y)) { fallar("¡NO LLEGÓ A LA MESA!"); return; }
-    if (Math.abs(x - PAVO.x) < PAVO.ancho + 5 && Math.abs(y - PAVO.y) < 11) { fallar("¡AHÍ VA EL PAVO!"); return; }
-    if (VELAS.some(vx => Math.abs(x - vx) < 7)) { fallar("¡AHÍ VA UNA VELA!"); return; }
-    if (cena.comidas.some(c => ((c.x - x) / 16) ** 2 + ((c.y - y) / 8) ** 2 < 1)) { fallar("¡YA HAY UN PLATO AHÍ!"); return; }
-    cena.comidas.push({ x, y, tipo: v.color % COMIDAS.length });
+    // Cayó en la mesa: el platillo se acomoda en el lugar libre más cercano
+    const libres = LUGARES.filter(([lx, ly]) => !cena.comidas.some(c => c.x === lx && c.y === ly));
+    const [lx, ly] = libres.sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
+    cena.comidas.push({ x: lx, y: ly, tipo: v.color % COMIDAS.length });
+    chispas(lx, ly, "#ffffff", 6);
     juego.aciertos++; v.fase = "fin";
     chispas(x, y, "#fff4b8", 10); sonidos.atorar();
     mensaje(`¡${COMIDAS[v.color % COMIDAS.length].nombre}!`, x, y - 10, "#ffffff", 0.8);
@@ -1478,12 +1488,67 @@
     texto("F", x + 1, y0 - 8, "#fff");
   }
 
+  // ¿Qué hay donde apunta la mira? "bien" (objetivo), "estorbo" (algo que hará fallar) o null (nada)
+  function estadoMira(x, y) {
+    if (juego.cfg.apagon && oscuridad() > 0.5) return null;          // a oscuras la mira no delata nada
+    const bomba = juego.proximo.bomba;
+    if (juego.modo === "cena") {
+      if (bomba) return sobreMesa(x, y) ? "estorbo" : null;
+      if (juego.cena.ninos.some(n => n.espera <= 0 && Math.abs(x - n.x) <= 7 && y >= n.pie - 22 && y <= n.pie + 1)) return "estorbo";
+      return sobreMesa(x, y) ? "bien" : null;
+    }
+    if (juego.modo === "pinata") {
+      for (const t of juego.tendederos) for (const r of t.prendas) {
+        if (r.cae) continue;
+        const k = cajaPrenda(t, r);
+        if (x >= k.x - 1 && x <= k.x + k.w && y >= k.y - 1 && y <= k.y + k.h) return "estorbo";
+      }
+      const c = posPinata();
+      return !juego.pinata.rota && Math.hypot(x - c.x, y - c.y) <= ALCANCE_GOLPE ? "bien" : null;
+    }
+    // Árbol
+    if (juego.cfg.proyectil === "estrella") {
+      const pt = puntaDe(juego.arboles[0]);
+      return Math.abs(x - pt.x) <= 4 && Math.abs(y - pt.y) <= 5 ? "bien" : null;
+    }
+    const r = radioDe({ tamano: juego.cfg.tamano, comodin: juego.proximo.comodin }), d = Math.max(2, r - 1);
+    const puntos = [[0, 0], [-d, 0], [d, 0], [0, -d], [0, d]];
+    const iArbol = juego.arboles.findIndex(a => puntos.every(([dx, dy]) => enArbol(x + dx, y + dy, a)));
+    if (iArbol < 0) return null;
+    if (bomba) return "estorbo";
+    const arbol = juego.arboles[iArbol];
+    if (juego.gatos.some(g => Math.abs(x - g.x) < 6 && Math.abs(y - g.y) < 5)) return "estorbo";
+    let theta = 0;
+    if (juego.cfg.gira) theta = Math.asin(Math.max(-1, Math.min(1, (x - CX) / radioGiro(y)))) - juego.rot;
+    const choca = juego.colgadas.some(c => {
+      const minD = r + radioDe(c) + 1;
+      if (juego.cfg.gira && c.theta !== undefined) {
+        const arco = Math.abs(envolver(theta - c.theta)) * radioGiro((y + c.y) / 2);
+        return arco * arco + (c.y - y) ** 2 < minD * minD;
+      }
+      return (c.x - x) ** 2 + (c.y - y) ** 2 < minD * minD;
+    });
+    if (choca) return "estorbo";
+    if (!juego.proximo.comodin && arbol.color !== null && arbol.color !== juego.proximo.color) return "estorbo";
+    if (juego.cfg.porPiso) {
+      const pisos = puntos.map(([dx, dy]) => pisoDe(x + dx, y + dy, arbol));
+      if (pisos.some(p => p !== pisos[0])) return null;
+      const piso = juego.pisos[pisos[0]];
+      if (piso.puesto || piso.color !== juego.proximo.color) return "estorbo";
+    }
+    return "bien";
+  }
+
   function dibujarMira() {
     if (juego.estado !== "jugando" || juego.tirosRestantes <= 0 || juego.cfg.espejo) return;
     // Punto donde caería la esfera si se lanzara ahora
     const x = Math.round(posLanzador() + juego.viento), y = Math.round(Y_LANZADOR - (18 + fuerza() * 196));
-    // Cruz grande de color claro con contorno oscuro para que destaque sobre cualquier fondo
-    const claro = Math.floor(juego.tiempo * 5) % 2 ? "#ffffff" : "#fff3a8", borde = "#160c2a";
+    // Cruz grande con contorno oscuro: verde sobre el objetivo, roja sobre algo que estorba, clara en otro caso
+    const estado = estadoMira(x, y), parpadeo = Math.floor(juego.tiempo * 5) % 2;
+    const claro = estado === "bien" ? (parpadeo ? "#5aff7a" : "#b8ffc8")
+                : estado === "estorbo" ? (parpadeo ? "#ff4a4a" : "#ffb0b0")
+                : (parpadeo ? "#ffffff" : "#fff3a8");
+    const borde = "#160c2a";
     const brazos = [[-9, -1, 6, 3], [4, -1, 6, 3], [-1, -9, 3, 6], [-1, 4, 3, 6]];   // [dx, dy, ancho, alto] con borde
     for (const [dx, dy, w, h] of brazos) px(borde, x + dx, y + dy, w, h);
     px(borde, x - 2, y - 2, 5, 5);
@@ -1905,7 +1970,7 @@
   requestAnimationFrame(cuadro);
 
   // Acceso para pruebas automáticas (no afecta el juego normal)
-  window.__arbol = { juego, lanzar, enArbol, empezarNivel, empezarPinata, empezarCena, nivelConfig, posPinata, mostrarPanel, MESA, PUNTA, Y_LANZADOR };
+  window.__arbol = { estadoMira, juego, lanzar, enArbol, empezarNivel, empezarPinata, empezarCena, nivelConfig, posPinata, mostrarPanel, MESA, PUNTA, Y_LANZADOR };
 })();
 </script>
 </body>
