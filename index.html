@@ -66,7 +66,9 @@
   const ARBOL_GRANDE = { cx: CX, s: 1 };
   const ARBOLES_DOBLES = [{ cx: 41, s: 0.55 }, { cx: 113, s: 0.55 }];
   const GRAVEDAD = 900;                   // px/s²
-  const RADIO = 3;                        // Radio de una esfera ya colgada
+  const RADIO = 3;                        // Radio de una esfera normal ya colgada
+  const RADIOS = { mini: 2, normal: 3, gigante: 6 };
+  const radioDe = a => a.comodin ? 3 : RADIOS[a.tamano || "normal"];
 
   const PISOS = [                         // Pisos del árbol: [y superior, y inferior, medio ancho abajo]
     [40, 86, 26], [62, 116, 38], [90, 152, 50], [122, 188, 62],
@@ -96,16 +98,25 @@
     // Nivel 7: el árbol se mueve de un lado a otro (y los adornos con él)
     7: { meta: 5,  tiros: 12, proyectil: "esfera",   paleta: "rojo",   bomba: false, escala: 0.7,
          mueve: { amplitud: 27, velocidad: 0.17 }, velLanzador: 0.5, velFuerza: 0.8 },
+    // Nivel 8: 9 mini esferas... o un bastón de caramelo comodín que completa el nivel de golpe
+    8: { meta: 9,  tiros: 15, proyectil: "esfera",   paleta: "turquesa", bomba: false, tamano: "mini", comodin: true,
+         velLanzador: 0.5, velFuerza: 0.8 },
+    // Nivel 9: una esfera gigante de distinto color en cada piso del árbol
+    9: { meta: 4,  tiros: 9,  proyectil: "esfera",   paleta: "verde",  bomba: false, tamano: "gigante", porPiso: true,
+         velLanzador: 0.45, velFuerza: 0.72 },
+    // Nivel 10: un gatito trepa por el árbol y tira las esferas; hay que juntar 4
+    10: { meta: 4, tiros: 14, proyectil: "esfera",   paleta: "rosa",   bomba: false, gato: true,
+         velLanzador: 0.5, velFuerza: 0.8 },
   };
   const CICLO_PALETAS = ["verde", "azul", "morado", "rosa", "turquesa", "dorado", "plata", "rojo"];
   const nivelConfig = n => ({
-    velLanzador: n >= 8 ? Math.min(0.8, 0.55 + 0.03 * (n - 8)) : 0.32 + 0.11 * (n - 1),   // ciclos por segundo
-    velFuerza: n >= 8 ? Math.min(1.1, 0.85 + 0.03 * (n - 8)) : 0.55 + 0.14 * (n - 1),
-    viento: n >= 8 ? Math.min(14, 4 + 2 * (n - 8)) : 0,   // a partir del nivel 8 sopla viento (px de desvío)
-    escala: 1, apagon: false, mueve: null,
-    // Del nivel 8 en adelante: 10 adornos, viento, una bomba; cada nivel con otro color de árbol
-    ...(NIVELES[n] || { meta: 10, tiros: Math.max(14, 19 - (n - 8)), proyectil: n % 2 ? "esfera" : "caramelo",
-                        paleta: CICLO_PALETAS[n % CICLO_PALETAS.length], bomba: true }),
+    velLanzador: n >= 11 ? Math.min(0.8, 0.55 + 0.03 * (n - 11)) : 0.32 + 0.11 * (n - 1),   // ciclos por segundo
+    velFuerza: n >= 11 ? Math.min(1.1, 0.85 + 0.03 * (n - 11)) : 0.55 + 0.14 * (n - 1),
+    viento: n >= 11 ? Math.min(14, 4 + 2 * (n - 11)) : 0,   // a partir del nivel 11 sopla viento (px de desvío)
+    escala: 1, apagon: false, mueve: null, tamano: "normal", comodin: false, porPiso: false, gato: false,
+    // Del nivel 11 en adelante: 10 adornos, viento, una bomba; cada nivel con otro color de árbol
+    ...(NIVELES[n] || { meta: 10, tiros: Math.max(14, 19 - (n - 11)), proyectil: n % 2 ? "esfera" : "caramelo",
+                        paleta: CICLO_PALETAS[(n + 1) % CICLO_PALETAS.length], bomba: true }),
   });
 
   // ------------------------------------------------------------------ Lienzo
@@ -136,16 +147,24 @@
   const escX = (x, a) => a.cx + (x - CX) * a.s;
   const puntaDe = a => ({ x: a.cx, y: Math.round(escY(PUNTA.y, a)) });
 
+  function enPiso(x, y, a, i) {
+    const [py0, py1, phw] = PISOS[i];
+    const y0 = escY(py0, a), y1 = escY(py1, a), hw = phw * a.s;
+    if (y < y0 || y > y1) return false;
+    let ancho = hw * (y - y0) / (y1 - y0);
+    if (y1 - y < 4 * a.s) ancho -= (Math.abs(x - a.cx) % 6) < 3 ? Math.max(1, 2 * a.s) : 0;   // borde inferior dentado
+    return Math.abs(x - a.cx) <= ancho;
+  }
   function enArbol(x, y, a = ARBOL_GRANDE) {
     x = Math.round(x); y = Math.round(y);
-    for (const [py0, py1, phw] of PISOS) {
-      const y0 = escY(py0, a), y1 = escY(py1, a), hw = phw * a.s;
-      if (y < y0 || y > y1) continue;
-      let ancho = hw * (y - y0) / (y1 - y0);
-      if (y1 - y < 4 * a.s) ancho -= (Math.abs(x - a.cx) % 6) < 3 ? Math.max(1, 2 * a.s) : 0;   // borde inferior dentado
-      if (Math.abs(x - a.cx) <= ancho) return true;
-    }
+    for (let i = 0; i < PISOS.length; i++) if (enPiso(x, y, a, i)) return true;
     return false;
+  }
+  // Piso visible en un punto: el de más arriba que lo cubre (su falda tapa al piso de abajo)
+  function pisoDe(x, y, a = ARBOL_GRANDE) {
+    x = Math.round(x); y = Math.round(y);
+    for (let i = 0; i < PISOS.length; i++) if (enPiso(x, y, a, i)) return i;
+    return -1;
   }
 
   // ------------------------------------------------------------------ Fuente de pixeles 3x5
@@ -263,22 +282,24 @@
     }
     if (pal.nieve) p2(g, "#ffffff", a.cx - 1, Math.round(escY(41, a)), 3, 2);
     // Guirnalda en diagonal (más gruesa en los árboles pequeños para que se distinga su color)
-    const [cg, cg2] = guirnalda || [pal.guirnalda, pal.guirnalda2];
+    const porPiso = Array.isArray(guirnalda && guirnalda[0]);       // una guirnalda de distinto color por piso
     const tramos = [[60, 48, 92, 70], [56, 80, 106, 104], [50, 108, 114, 136], [42, 144, 120, 170]];
-    for (const [x0, y0, x1, y1] of tramos) {
+    tramos.forEach(([x0, y0, x1, y1], k) => {
+      const [cg, cg2] = porPiso ? guirnalda[k] : guirnalda || [pal.guirnalda, pal.guirnalda2];
       for (let t = 0; t <= 1; t += 0.006) {
         const x = Math.round(escX(x0 + (x1 - x0) * t, a)), y = Math.round(escY(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * 5, a));
         if (enA(x, y) && enA(x, y + 1)) { p2(g, cg, x, y); if (guirnalda || x % 3 === 0) p2(g, cg2, x, y + 1); }
       }
-    }
+    });
   });
   const capasArbol = { verde: crearCapaArbol(PALETAS.verde), azul: crearCapaArbol(PALETAS.azul) };
   const cacheCapas = new Map();
   function capaDe(arbol) {          // capa (cacheada) de un árbol de un nivel con color de guirnalda asignado
     const base = { cx: arbol.cxBase ?? arbol.cx, s: arbol.s };
-    const clave = `${arbol.paleta}|${base.cx}|${base.s}|${arbol.color}`;
+    const clave = `${arbol.paleta}|${base.cx}|${base.s}|${arbol.color}|${(arbol.coloresPisos || []).join(",")}`;
     if (!cacheCapas.has(clave)) {
-      const g = arbol.color === null ? null : [COLORES[arbol.color][0], COLORES[arbol.color][1]];
+      const g = arbol.coloresPisos ? arbol.coloresPisos.map(c => [COLORES[c][0], COLORES[c][1]])
+              : arbol.color === null ? null : [COLORES[arbol.color][0], COLORES[arbol.color][1]];
       cacheCapas.set(clave, crearCapaArbol(PALETAS[arbol.paleta], base, g));
     }
     return cacheCapas.get(clave);
@@ -352,6 +373,7 @@
                        for (let i = 0; i < 6; i++) tono(azar(200, 900), 0.08, "sawtooth", 0.05, i * 0.05, 60); },
     fuego: () => { for (let i = 0; i < 10; i++) tono(azar(100, 400), 0.06, "sawtooth", 0.03, i * 0.12, 50); },
     apagon: () => [880, 660, 440, 220].forEach((f, i) => tono(f, 0.12, "square", 0.05, i * 0.09)),
+    miau: () => { tono(700, 0.12, "triangle", 0.07, 0, 1100); tono(1100, 0.25, "triangle", 0.07, 0.11, 600); },
     esquivada: () => { tono(784, 0.1, "square", 0.05); tono(1047, 0.18, "square", 0.05, 0.09); },
   };
   btnSonido.addEventListener("click", e => {
@@ -385,7 +407,7 @@
     juego.tirosRestantes = juego.cfg.tiros; juego.tirosUsados = 0;
     juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
     juego.estrellas = []; juego.quema = null; juego.quemado = false; juego.faseMovimiento = 0;
-    juego.avisoApagon = false; juego.luzVuelve = 0;
+    juego.avisoApagon = false; juego.luzVuelve = 0; juego.aciertos = 0;
     if (juego.cfg.dosArboles) {
       // A cada árbol le toca un color de esfera distinto, que contraste con el color del árbol
       const usados = [];
@@ -400,9 +422,18 @@
       const s = juego.cfg.escala;
       juego.arboles = [{ cx: CX, cxBase: CX, s, paleta: juego.cfg.paleta, color: null, meta: juego.cfg.meta, puestos: 0 }];
     }
+    // Nivel por pisos: cada piso del árbol recibe un color distinto (su guirnalda lo muestra)
+    juego.pisos = [];
+    if (juego.cfg.porPiso) {
+      const opciones = [0, 1, 2, 3, 5].filter(c => c !== PALETAS[juego.cfg.paleta].evitar).sort(() => Math.random() - 0.5);
+      juego.pisos = PISOS.map((_, i) => ({ color: opciones[i % opciones.length], puesto: false }));
+      juego.arboles[0].coloresPisos = juego.pisos.map(p => p.color);
+    }
+    juego.comodinEnTiro = juego.cfg.comodin ? 2 + ((Math.random() * 4) | 0) : 0;
+    juego.gato = juego.cfg.gato ? { x: CX + 26, y: 168, dir: -1, estado: "espera", t: 2.5, objetivo: null, paso: 0 } : null;
     // La bomba sale una sola vez, en un tiro al azar antes de poder completar el nivel
     juego.bombaEnTiro = juego.cfg.bomba ? 2 + ((Math.random() * Math.max(1, juego.cfg.meta - 2)) | 0) : 0;
-    juego.proximo = { color: elegirColor(-1), bomba: juego.bombaEnTiro === 1 };
+    juego.proximo = { color: elegirColor(-1), bomba: juego.bombaEnTiro === 1, comodin: false };
     nuevoViento();
     ocultarCapas();
     mensaje(`NIVEL ${n}`, CX, 110, "#ffd23f", 1.6);
@@ -415,13 +446,17 @@
       mensaje("A LA PUNTA!", CX, 128, "#ffffff", 2.4);
     } else mensaje(`${juego.cfg.meta} ${nombre}`, CX, 120, "#ffffff", 1.6);
     if (juego.cfg.apagon) mensaje("¿Y SI SE VA LA LUZ?", CX, 130, "#bfe3ff", 2);
+    if (juego.cfg.comodin) mensaje("¡HAY UN COMODÍN!", CX, 130, "#ffd23f", 2.2);
+    if (juego.cfg.porPiso) { juego.mensajes.pop(); mensaje("1 GIGANTE POR PISO", CX, 120, "#ffffff", 2.2); mensaje("DEL COLOR DE SU GUIRNALDA", CX, 130, "#bfe3ff", 2.4); }
+    if (juego.cfg.gato) mensaje("¡CUIDADO CON EL GATITO!", CX, 130, "#ffb3a8", 2.2);
     if (juego.cfg.mueve) mensaje("¡EL ÁRBOL SE MUEVE!", CX, 130, "#bfe3ff", 2);
     if (juego.cfg.bomba) mensaje("¡CUIDADO: 1 BOMBA!", CX, 130, "#ff8a8a", 2.2);
   }
 
   // Color del siguiente adorno: si los árboles tienen color, sólo los que todavía faltan
   function elegirColor(anterior) {
-    const faltan = juego.arboles.filter(a => a.color !== null && a.puestos < a.meta).map(a => a.color);
+    const faltan = juego.pisos && juego.pisos.length ? juego.pisos.filter(p => !p.puesto).map(p => p.color)
+                 : juego.arboles.filter(a => a.color !== null && a.puestos < a.meta).map(a => a.color);
     if (faltan.length) return faltan[(Math.random() * faltan.length) | 0];
     // Colores distintos al anterior y que contrasten con el árbol
     const evitar = juego.arboles[0] ? PALETAS[juego.arboles[0].paleta].evitar : null;
@@ -431,7 +466,8 @@
 
   function prepararSiguiente() {
     const bomba = juego.tirosUsados + 1 === juego.bombaEnTiro;
-    juego.proximo = { color: elegirColor(juego.proximo.color), bomba };
+    const comodin = juego.tirosUsados + 1 === juego.comodinEnTiro;
+    juego.proximo = { color: elegirColor(juego.proximo.color), bomba, comodin };
   }
 
   function nuevoViento() {
@@ -451,7 +487,8 @@
     const destinoX = x + juego.viento;
     const tSubida = -vy / GRAVEDAD;
     juego.vuelos.push({ x, y: Y_LANZADOR, x0: x, vx: (destinoX - x) / tSubida, vy, fase: "subiendo",
-                        color: juego.proximo.color, bomba: juego.proximo.bomba, tipo: juego.cfg.proyectil, y0: Y_LANZADOR });
+                        color: juego.proximo.color, bomba: juego.proximo.bomba, comodin: juego.proximo.comodin,
+                        tipo: juego.cfg.proyectil, tamano: juego.cfg.tamano, y0: Y_LANZADOR });
     juego.tirosRestantes--; juego.tirosUsados++;
     prepararSiguiente();
     sonidos.lanzar();
@@ -460,16 +497,48 @@
 
   function resolverEnLaCima(v) {
     const x = Math.round(v.x), y = Math.round(v.y);
+    const r = radioDe(v), d = Math.max(2, r - 1);
+    const puntos = [[0, 0], [-d, 0], [d, 0], [0, -d], [0, d]];
     // ¿En qué árbol cayó? (el adorno debe quedar completo sobre las ramas de ese árbol)
-    const iArbol = juego.arboles.findIndex(a => [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]].every(([dx, dy]) => enArbol(x + dx, y + dy, a)));
+    const iArbol = juego.arboles.findIndex(a => puntos.every(([dx, dy]) => enArbol(x + dx, y + dy, a)));
     const arbol = juego.arboles[iArbol];
-    const sobreFollaje = iArbol >= 0;
-    const choca = juego.colgadas.some(c => (c.x - x) ** 2 + (c.y - y) ** 2 < (RADIO * 2 + 1) ** 2);
+    let sobreFollaje = iArbol >= 0;
+    const choca = juego.colgadas.some(c => (c.x - x) ** 2 + (c.y - y) ** 2 < (r + radioDe(c) + 1) ** 2);
     const otroArbol = sobreFollaje && !v.bomba && arbol.color !== null && arbol.color !== v.color;
+    // Nivel por pisos: la gigante debe quedar completa en un piso y ser del color de ese piso
+    let iPiso = -1, otroPiso = false;
+    if (juego.cfg.porPiso && sobreFollaje) {
+      const pisos = puntos.map(([dx, dy]) => pisoDe(x + dx, y + dy, arbol));
+      iPiso = pisos[0];
+      if (pisos.some(p => p !== iPiso)) sobreFollaje = false;            // quedó entre dos pisos
+      else otroPiso = juego.pisos[iPiso].puesto || juego.pisos[iPiso].color !== v.color;
+    }
+    // El gatito estorba: si la esfera le cae encima, la avienta
+    const sobreGato = juego.gato && Math.abs(x - juego.gato.x) < 6 && Math.abs(y - juego.gato.y) < 5;
+    if (sobreGato && !v.bomba) {
+      v.fase = "cayendo"; v.vx = azar(-40, 40); v.vy = -60;
+      sonidos.miau(); mensaje("¡EL GATO!", Math.min(W - 22, Math.max(22, x)), Math.max(12, y - 10), "#ffb3a8", 0.9);
+      return;
+    }
+    if (v.comodin) {                                    // Bastón comodín: si se atora, nivel completo
+      if (sobreFollaje && !choca) {
+        juego.colgadas.push({ x, y, relX: x - arbol.cx, comodin: true, color: 0, arbol: iArbol, brillo: 0, aparece: 0 });
+        v.fase = "fin";
+        chispas(x, y, "#ffffff", 20); chispas(x, y, "#e83b3b", 20);
+        sonidos.atorar(); mensaje("¡COMODÍN!", x, y - 12, "#ffd23f", 1.4); juego.aciertos++;
+        arbol.puestos = arbol.meta; colocarEstrella(iArbol);
+        juego.estado = "estrella";
+        juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+      } else {
+        v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
+        sonidos.fallar(); mensaje("¡ADIÓS COMODÍN!", Math.min(W - 30, Math.max(30, x)), Math.max(12, y - 10), "#ff8a8a", 1);
+      }
+      return;
+    }
     if (v.tipo === "estrella") {                        // Nivel de la estrella: tiene que caer en la punta
       const a0 = juego.arboles[0], punta = puntaDe(a0);
       if (Math.abs(x - punta.x) <= 4 && Math.abs(y - punta.y) <= 5) {
-        v.fase = "fin"; a0.puestos = a0.meta;
+        v.fase = "fin"; a0.puestos = a0.meta; juego.aciertos++;
         juego.estrellas.push({ arbol: 0, y: punta.y, t: 0, lista: false });
         juego.estado = "estrella";
         mensaje("¡PERFECTO!", punta.x, punta.y - 14, "#ffd23f", 1.2);
@@ -487,9 +556,11 @@
     } else if (v.bomba) {                               // Bomba fallada: era lo correcto
       v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
       mensaje("¡ESQUIVADA!", Math.min(W - 24, Math.max(24, x)), Math.max(12, y - 9), "#8affa8", 0.9);
-    } else if (sobreFollaje && !choca && !otroArbol) {
-      juego.colgadas.push({ x, y, relX: x - arbol.cx, color: v.color, tipo: v.tipo, arbol: iArbol, brillo: Math.random() * 6, aparece: 0 });
-      arbol.puestos++;
+    } else if (sobreFollaje && !choca && !otroArbol && !otroPiso) {
+      juego.colgadas.push({ x, y, relX: x - arbol.cx, color: v.color, tipo: v.tipo, tamano: v.tamano, arbol: iArbol,
+                            piso: iPiso, brillo: Math.random() * 6, aparece: 0 });
+      arbol.puestos++; juego.aciertos++;
+      if (iPiso >= 0) juego.pisos[iPiso].puesto = true;
       v.fase = "fin";
       chispas(x, y, COLORES[v.color][2], 10);
       sonidos.atorar();
@@ -501,12 +572,12 @@
         juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
       } else {
         nuevoViento();
-        if (juego.proximo.color === v.color && lleno) prepararSiguiente();   // ese color ya no hace falta
+        if (juego.proximo.color === v.color && (lleno || iPiso >= 0)) prepararSiguiente();   // ese color ya no hace falta
       }
     } else {
       v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
       sonidos.fallar();
-      const txt = choca ? "¡CHOCÓ!" : otroArbol ? "¡OTRO ÁRBOL!" : "¡FALLASTE!";
+      const txt = choca ? "¡CHOCÓ!" : otroArbol ? "¡OTRO ÁRBOL!" : otroPiso ? "¡OTRO PISO!" : "¡FALLASTE!";
       mensaje(txt, Math.min(W - 26, Math.max(26, x)), Math.max(12, y - 9), "#ff8a8a", 0.9);
     }
   }
@@ -543,6 +614,56 @@
 
   function colocarEstrella(iArbol) {
     juego.estrellas.push({ arbol: iArbol, y: -14, t: 0, lista: false });
+  }
+
+  // ------------------------------------------------------------------ Gatito (nivel 10)
+  // Camina por las ramas; a veces va hacia una esfera y le da un zarpazo para tirarla.
+  function puntoEnRamas() {
+    for (let i = 0; i < 200; i++) {
+      const x = Math.round(azar(28, 132)), y = Math.round(azar(70, 182));
+      if (enArbol(x, y) && enArbol(x - 5, y) && enArbol(x + 5, y) && enArbol(x, y + 3)) return { x, y };
+    }
+    return { x: CX, y: 160 };
+  }
+  function actualizarGato(dt) {
+    const g = juego.gato;
+    g.paso += dt;
+    if (juego.estado !== "jugando") { g.estado = "feliz"; return; }
+    if (g.estado === "espera") {
+      g.t -= dt;
+      if (g.t <= 0) {
+        // 60 %: va por una esfera (si hay); si no, a un punto cualquiera de las ramas
+        const presas = juego.colgadas.filter(c => !c.comodin);
+        if (presas.length && Math.random() < 0.7) {
+          const presa = presas[(Math.random() * presas.length) | 0];
+          g.objetivo = { x: presa.x + (presa.x > g.x ? -5 : 5), y: presa.y + 1, presa };
+        } else g.objetivo = { ...puntoEnRamas(), presa: null };
+        g.estado = "camina";
+      }
+    } else if (g.estado === "camina") {
+      const dx = g.objetivo.x - g.x, dy = g.objetivo.y - g.y, dist = Math.hypot(dx, dy);
+      const vel = 15;
+      if (dist < 1.5) {
+        if (g.objetivo.presa && juego.colgadas.includes(g.objetivo.presa)) { g.estado = "zarpazo"; g.t = 0.55; }
+        else { g.estado = "espera"; g.t = azar(0.6, 1.4); }
+      } else {
+        g.x += dx / dist * vel * dt; g.y += dy / dist * vel * dt;
+        if (Math.abs(dx) > 0.5) g.dir = Math.sign(dx);
+      }
+    } else if (g.estado === "zarpazo") {
+      g.t -= dt;
+      if (g.t <= 0) {
+        const presa = g.objetivo.presa, i = juego.colgadas.indexOf(presa);
+        if (i >= 0) {                                   // ¡la tira!
+          juego.colgadas.splice(i, 1);
+          juego.arboles[presa.arbol].puestos--;
+          juego.vuelos.push({ ...presa, vx: g.dir * azar(30, 60), vy: -70, fase: "cayendo", y0: presa.y });
+          sonidos.miau();
+          mensaje("¡MIAU!", Math.round(g.x), Math.round(g.y) - 10, "#ffb3a8", 0.9);
+        }
+        g.estado = "espera"; g.t = azar(1.2, 2.2);
+      }
+    }
   }
 
   // ------------------------------------------------------------------ Actualizar
@@ -588,6 +709,7 @@
       juego.faseMovimiento = (juego.faseMovimiento || 0) + dt * m.velocidad * vel;
       a0.cx = Math.round(CX + Math.sin(juego.faseMovimiento * Math.PI * 2) * m.amplitud);
     }
+    if (juego.gato) actualizarGato(dt);
     for (const c of juego.colgadas) {
       c.aparece = Math.min(1, c.aparece + dt * 6);
       if (c.relX !== undefined && juego.arboles[c.arbol]) c.x = juego.arboles[c.arbol].cx + c.relX;
@@ -687,8 +809,43 @@
     px("#c98a12", x - 1, y + 1); px("#c98a12", x + 1, y + 1);
   }
 
+  // Bastón de caramelo comodín (forma de J con rayas rojas y blancas)
+  function dibujarBaston(x, y, escala = 1) {
+    const forma = [".###.", "#...#", "#...#", "....#", "....#", "....#", "....#", "....#", "....#"];
+    const alto = Math.max(6, Math.round(9 * Math.min(1.3, escala)));
+    forma.slice(0, alto).forEach((fila, j) => [...fila].forEach((ch, i) => {
+      if (ch === "#") px((i + j) % 3 === 0 ? "#ffffff" : "#e83b3b", x - 2 + i, y - 4 + j);
+    }));
+    if (Math.floor(juego.tiempo * 6) % 2) px("#fff4b8", x + 3, y - 5);   // destello
+  }
+
+  function dibujarGato(g) {
+    const x = Math.round(g.x), y = Math.round(g.y), d = g.dir;
+    const n = "#f0a040", o = "#c06a20", b = "#fff1dc";
+    const andar = g.estado === "camina" && Math.floor(g.paso * 8) % 2;
+    // cuerpo
+    px(n, x - 4, y - 2, 8, 4); px(o, x - 2 * d - 1, y - 2, 1, 4); px(o, x, y - 2, 1, 4);
+    // patas
+    px(n, x - 3, y + 2, 1, andar ? 1 : 2); px(n, x + 2, y + 2, 1, andar ? 2 : 1);
+    // cola
+    const cx = x - 5 * d;
+    px(n, cx, y - 2, 1, 1); px(n, cx - d, y - 3, 1, 1); px(o, cx - d, y - 4 - (Math.floor(g.paso * 3) % 2), 1, 1);
+    // cabeza
+    const hx = x + 4 * d;
+    px(n, hx - 2, y - 5, 5, 4); px(n, hx - 2, y - 6); px(n, hx + 2, y - 6);    // orejas
+    px("#000", hx - 1, y - 4); px("#000", hx + 1, y - 4); px("#ff7ad1", hx, y - 3);
+    px(b, hx - 1, y - 2, 3, 1);
+    // zarpazo: la patita se estira hacia la esfera
+    if (g.estado === "zarpazo") { const ext = g.t < 0.3 ? 3 : 1; px(n, x + 4 * d + d * ext, y, 2, 1); px(b, x + 4 * d + d * (ext + 1), y); }
+    if (g.estado === "feliz" && Math.floor(g.paso * 2) % 2) {              // corazoncito
+      px("#ff7ad1", hx - 1, y - 11, 1, 1); px("#ff7ad1", hx + 1, y - 11, 1, 1); px("#ff7ad1", hx - 1, y - 10, 3, 1); px("#ff7ad1", hx, y - 9);
+    }
+  }
+
   function dibujarAdorno(x, y, a, escala = 1) {
     if (a.tipo === "estrella") { if (escala < 0.9) dibujarEstrellaChica(x, y); else dibujarEstrella(x, y); return; }
+    if (a.comodin) { dibujarBaston(x, y, escala); return; }
+    escala *= radioDe(a) / RADIO;                       // mini o gigante
     if (a.bomba) dibujarBomba(x, y, escala);
     else if (a.tipo === "caramelo") dibujarCaramelo(x, y, a.color, escala);
     else dibujarEsfera(x, y, a.color, escala);
@@ -809,6 +966,8 @@
       if (Math.sin(juego.tiempo * 2.5 + c.brillo) > 0.93) px("#ffffff", c.x - 2, c.y - 3);
     }
 
+    if (juego.gato) dibujarGato(juego.gato);
+
     for (const e of juego.estrellas) dibujarEstrella(juego.arboles[e.arbol].cx, Math.round(e.y), e.lista ? juego.tiempo : 0);
 
     for (const p of juego.particulas) px(p.color, p.x, p.y);
@@ -848,7 +1007,7 @@
           dibujarEsfera(lx + 2, ly + 1, a.color, 0.7); texto(t, lx + 7, ly - 1, color);
         });
       } else {
-        const e = `${juego.colgadas.length}/${juego.cfg.meta}`;
+        const e = `${juego.arboles[0] ? Math.min(juego.arboles[0].puestos, juego.cfg.meta) : 0}/${juego.cfg.meta}`;
         texto(e, 72 - anchoTexto(e) / 2 + 8, 2, "#fff");
         dibujarAdorno(Math.round(70 - anchoTexto(e) / 2) - (juego.cfg.proyectil === "caramelo" ? 2 : 0), 4,
                       { tipo: juego.cfg.proyectil, color: 0 }, 0.7);
@@ -859,6 +1018,19 @@
       }
       const t = `TIROS ${juego.tirosRestantes}`;
       texto(t, W - anchoTexto(t) - 2, 2, juego.tirosRestantes <= 3 ? "#ff8a8a" : "#fff");
+      // Nivel por pisos: un indicador del color de cada piso, a la izquierda, a su altura
+      if (juego.pisos && juego.pisos.length) juego.pisos.forEach((p, i) => {
+        const [py0, py1] = PISOS[i], yy = Math.round(py0 + (py1 - py0) * 0.72);
+        dibujarEsfera(6, yy, p.color, 0.9);
+        if (p.puesto) { px("#8affa8", 11, yy, 1, 1); px("#8affa8", 12, yy + 1, 1, 1); px("#8affa8", 13, yy - 1, 1, 1); px("#8affa8", 14, yy - 2, 1, 1); }
+        else if (juego.estado === "jugando" && juego.proximo.color === p.color && Math.floor(juego.tiempo * 4) % 2) px("#ffffff", 11, yy, 2, 1);
+      });
+      // Aviso del comodín
+      const comodinCerca = juego.estado === "jugando" && (juego.proximo.comodin || juego.vuelos.some(v => v.comodin && v.fase === "subiendo"));
+      if (comodinCerca && Math.floor(juego.tiempo * 4) % 2 === 0) {
+        const aviso = "¡COMODÍN! ATÓRALO";
+        texto(aviso, Math.round(CX - anchoTexto(aviso) / 2) - 4, 196, "#ffd23f");
+      }
       // Aviso cuando la siguiente es la bomba (o va en el aire)
       const bombaCerca = juego.estado === "jugando" && (juego.proximo.bomba || juego.vuelos.some(v => v.bomba && v.fase === "subiendo"));
       if (bombaCerca && Math.floor(juego.tiempo * 4) % 2 === 0) {
@@ -892,6 +1064,9 @@
   function describirNivel(n) {
     const c = nivelConfig(n);
     const cosa = c.proyectil === "caramelo" ? "caramelos" : "esferas";
+    if (c.comodin) return `Nivel ${n}: atora <span class="dato">${c.meta} mini esferas</span>... o atora el <span class="dato">bastón comodín</span> cuando salga y el nivel queda completo.`;
+    if (c.porPiso) return `Nivel ${n}: <span class="dato">esferas gigantes</span>. Coloca una en cada piso del árbol, del <span class="dato">color de su guirnalda</span>.`;
+    if (c.gato) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span>... pero un <span class="dato">gatito</span> trepa por el árbol y las tira.`;
     if (c.proyectil === "estrella") return `Nivel ${n}: un <span class="dato">arbolito</span> de un tercio del tamaño. Sólo tienes que <span class="dato">lanzar la estrella</span> a su punta.`;
     if (c.apagon) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span>... pero <span class="dato">se va a ir la luz</span> y el árbol sólo se verá a ratos.`;
     if (c.mueve) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span> en un árbol que <span class="dato">se mueve</span> de un lado a otro.`;
@@ -909,7 +1084,7 @@
     if (gano) {
       if (juego.nivel > record) { record = juego.nivel; try { localStorage.setItem("arbolPixel.record", record); } catch (_) {} }
       const tirosUtiles = juego.tirosUsados - (juego.cfg.bomba && juego.bombaEnTiro <= juego.tirosUsados ? 1 : 0);
-      const precision = Math.round(juego.cfg.meta / Math.max(1, tirosUtiles) * 100);
+      const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, tirosUtiles) * 100));
       finTitulo.textContent = `¡Nivel ${juego.nivel} completado!`;
       finTexto.innerHTML = `${juego.arboles.length > 1 ? "Las dos estrellas brillan" : "La estrella brilla"} en lo alto.<br>Tiros: <span class="dato">${juego.tirosUsados}</span> · Precisión: <span class="dato">${precision}%</span>`
         + `<br><br>${describirNivel(juego.nivel + 1)}`;
@@ -924,7 +1099,11 @@
     } else {
       sonidos.perder();
       finTitulo.textContent = `Se acabaron los tiros`;
-      finTexto.innerHTML = juego.cfg.proyectil === "estrella"
+      finTexto.innerHTML = juego.cfg.gato
+        ? `Lograste tener <span class="dato">${juego.arboles[0].puestos} de ${juego.cfg.meta}</span> a la vez. El gatito es rápido: lanza seguido y lejos de él. ¡Inténtalo otra vez!`
+        : juego.cfg.porPiso
+        ? `Pisos completos: <span class="dato">${juego.pisos.filter(p => p.puesto).length} de 4</span>. Cada gigante va en el piso de su color. ¡Inténtalo otra vez!`
+        : juego.cfg.proyectil === "estrella"
         ? `La estrella no llegó a la punta del arbolito. Apunta con la mira justo a la punta. ¡Inténtalo otra vez!`
         : juego.arboles.length > 1
         ? `Árboles: ${juego.arboles.map(a => `<span class="dato">${a.puestos} de ${a.meta}</span>`).join(" y ")}. Recuerda: cada árbol sólo acepta esferas de su color. ¡Inténtalo otra vez!`
