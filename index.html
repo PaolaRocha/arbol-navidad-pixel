@@ -186,8 +186,19 @@
     9: { golpes: 7, tiros: 16, velLanzador: 0.42, velFuerza: 0.66, burro: true, paloGrande: true },
     // 10: hay que llenarla con 1 dulce, 1 juguete y 1 fruta; si le llega carbón, pierdes
     10: { golpes: 3, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, llenar: ["dulce", "juguete", "fruta"], carbon: 0.35 },
+    // 11: se mueve de lado a lado y sube y baja... con 2 dinamitas
+    11: { golpes: 4, tiros: 15, velLanzador: 0.42, velFuerza: 0.66, dinamitas: 2, mueve: { amplitud: 32, velocidad: 0.18 }, subeBaja: { amplitud: 16, velocidad: 0.25 } },
+    // 12: piñata dorada: sólo cuentan los golpes cuando brilla
+    12: { golpes: 3, tiros: 12, velLanzador: 0.42, velFuerza: 0.66, dorada: true, mueve: { amplitud: 26, velocidad: 0.14 } },
+    // 13: chiquita, se mueve y sube y baja; 2 golpes
+    13: { golpes: 2, tiros: 10, velLanzador: 0.4, velFuerza: 0.62, escalaPinata: 0.5, mueve: { amplitud: 30, velocidad: 0.16 }, subeBaja: { amplitud: 14, velocidad: 0.22 } },
+    // 14: memorama de piñatas (se juega tocando)
+    14: { golpes: 1, tiros: 9, memorama: { filas: 3 }, gana: "¡TODOS LOS PARES!" },
+    // 15: gran final: llenarla mientras se mueve, con dinamitas y carbón
+    15: { golpes: 3, tiros: 18, velLanzador: 0.4, velFuerza: 0.62, llenar: ["dulce", "juguete", "fruta"], carbon: 0.2, dinamitas: 2,
+          mueve: { amplitud: 26, velocidad: 0.13 }, fuegos: true },
   };
-  const ULTIMA_PINATA = 10;
+  const ULTIMA_PINATA = 15;
   const ARBOL_PARA_PINATA = 13;        // terminar el nivel 13 del árbol desbloquea la piñata
   const PINATAS_PARA_CENA = 4;         // romper 4 piñatas desbloquea la cena
   const CICLO_PALETAS = ["verde", "azul", "morado", "rosa", "turquesa", "dorado", "plata", "rojo"];
@@ -464,7 +475,7 @@
     fallar: () => tono(400, 0.35, "sawtooth", 0.05, 0, 90),
     romper: () => { for (let i = 0; i < 4; i++) tono(azar(1500, 3000), 0.05, "triangle", 0.04, i * 0.03); },
     estrella: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tono(f, 0.22, "square", 0.06, i * 0.11)),
-    perder: () => { sonidos.explosion(); setTimeout(() => sonidos.fuego(), 300); },   // el del árbol cuando se quema
+    perder: () => [523, 440, 392, 330].forEach((f, i) => tono(f, 0.28, "triangle", 0.045, i * 0.17)),   // campanitas suaves que bajan
     explosion: () => { tono(160, 0.6, "sawtooth", 0.12, 0, 30); tono(90, 0.8, "square", 0.1, 0.02, 25);
                        for (let i = 0; i < 6; i++) tono(azar(200, 900), 0.08, "sawtooth", 0.05, i * 0.05, 60); },
     fuego: () => { for (let i = 0; i < 10; i++) tono(azar(100, 400), 0.06, "sawtooth", 0.03, i * 0.12, 50); },
@@ -781,7 +792,33 @@
     7: { meta: 0, tiros: 20, centro: "pavo", servida: true, personas: 6, gigantes: true, escalaPersonas: 2, items: ["tamal", "pan", "bunuelo", "pierna", "chocolate"],
          velLanzador: 0.28, velFuerza: 0.46, titulo: "¡SEIS COMENSALES CON HAMBRE!", gana: "¡TODOS SATISFECHOS!" },
   };
-  const ULTIMA_CENA = 7;
+  const PLATILLOS = ["tamal", "ponche", "bunuelo", "ensalada", "pan"];
+  Object.assign(CENAS, {
+    // 8: platillos con basura y niños corriendo
+    8: { meta: 6, tiros: 18, centro: "pavo", items: PLATILLOS, basura: 0.3, bote: true, ninos: 2,
+         velLanzador: 0.42, velFuerza: 0.66, titulo: "¡6 PLATILLOS SIN BASURA!", gana: "¡A COMER!" },
+    // 9: ponche con niños que pasan corriendo
+    9: { meta: 6, tiros: 18, centro: "olla", items: FRUTAS, noFruta: ["tamal", "pan", "chocolate", "pierna"], probNoFruta: 0.35, ninos: 2,
+         velLanzador: 0.4, velFuerza: 0.62, titulo: "¡6 FRUTAS AL PONCHE!", gana: "¡QUÉ RICO PONCHE!" },
+    // 10: memorama de platillos bajo campanas
+    10: { memorama: { filas: 4 }, tiros: 12, items: ["tamal"], titulo: "¡MEMORAMA DE PLATILLOS!", gana: "¡TODOS LOS PARES!" },
+    // 11: pedidos: cada quien quiere un platillo distinto
+    11: { meta: 0, tiros: 14, centro: "pavo", servida: true, personas: 4, gigantes: true, pedidos: true, items: ["tamal", "pan", "bunuelo", "pierna", "chocolate"],
+          velLanzador: 0.32, velFuerza: 0.5, titulo: "¡CADA QUIEN SU PEDIDO!", gana: "¡PEDIDOS ENTREGADOS!" },
+    // 12: aguinaldos con luces intermitentes y una bomba
+    12: { meta: 4, tiros: 12, centro: "pavo", servida: true, personas: 4, items: ["bolsa"], ladrones: true, luces: true, bomba: true,
+          velLanzador: 0.4, velFuerza: 0.62, titulo: "¡AGUINALDOS A OSCURAS!", gana: "¡TODOS RECIBIERON AGUINALDOS!" },
+    // 13: pollo con perritos, un niño y una bomba
+    13: { meta: 3, tiros: 20, centro: "pavo", personas: 4, items: ["pierna"], perros: 2, ninos: 1, bomba: true,
+          velLanzador: 0.44, velFuerza: 0.7, titulo: "¡POLLO, PERRITOS Y BOMBA!", gana: "¡POLLO PARA TODOS!" },
+    // 14: memorama contra reloj
+    14: { memorama: { filas: 4, limite: 80 }, tiros: 14, items: ["tamal"], titulo: "¡MEMORAMA CONTRA RELOJ!", gana: "¡A TIEMPO!" },
+    // 15: la gran cena: seis pedidos, basura y una bomba
+    15: { meta: 0, tiros: 22, centro: "pavo", servida: true, personas: 6, gigantes: true, escalaPersonas: 2, pedidos: true, basura: 0.2, bote: true, bomba: true,
+          items: ["tamal", "pan", "bunuelo", "pierna", "chocolate", "ponche"], fuegos: true,
+          velLanzador: 0.3, velFuerza: 0.48, titulo: "¡LA GRAN CENA!", gana: "¡FELIZ NAVIDAD!" },
+  });
+  const ULTIMA_CENA = 15;
   const CENAS_PARA_BOTAS = 7;                                       // terminar la cena desbloquea las botas
   const escalaPersonas = () => juego.cfg.escalaPersonas || (juego.cfg.gigantes ? 3 : 1);
   const tocaPersona = (p, x, y) => { const E = escalaPersonas(); return Math.abs(x - p.x) <= 5 * E && y >= MESA.y0 - 25 * E && y <= 142; };
@@ -803,10 +840,11 @@
     juego.descartes = 0;                                 // basura o no-fruta bien desechada (no cuenta como fallo)
     // Personas sentadas detrás de la mesa (en el nivel 6 son gigantes y tienen hambre)
     const xs = c.personas === 6 ? [20, 44, 68, 92, 116, 140] : c.gigantes ? [28, 62, 98, 132] : [40, 60, 100, 120];
-    const hambres = (c.personas === 6 ? [1, 2, 3, 1, 2, 3] : [1, 2, 3, 4]).sort(() => Math.random() - 0.5);
+    const hambres = c.pedidos ? Array(6).fill(1) : (c.personas === 6 ? [1, 2, 3, 1, 2, 3] : [1, 2, 3, 4]).sort(() => Math.random() - 0.5);
+    const pedidos = c.pedidos ? [...c.items].sort(() => Math.random() - 0.5) : [];
     const personas = Array.from({ length: c.personas || 0 }, (_, i) => ({
       x: xs[i], ropa: ROPA_PERSONAS[i % 4][0], pelo: ROPA_PERSONAS[(i + (i >= 4 ? 1 : 0)) % 4][1], gorro: ROPA_PERSONAS[i % 4][2] !== (i >= 4),
-      hambre: c.gigantes ? hambres[i] : 0, total: c.gigantes ? hambres[i] : 0, come: 0, bolsa: false, fase: Math.random() * 6 }));
+      hambre: c.gigantes ? hambres[i] : 0, total: c.gigantes ? hambres[i] : 0, come: 0, bolsa: false, fase: Math.random() * 6, pedido: pedidos[i] || null }));
     if (c.gigantes) juego.cfg.meta = personas.reduce((a, p) => a + p.total, 0);
     juego.cena = {
       platos: [], velas: false, perdida: "", tFin: 0, enOlla: [], bote: { tapa: 0 }, ladrones: [], personas,
@@ -817,8 +855,10 @@
         x: i ? W + 10 : -10, y: 0, dir: i ? -1 : 1, estado: "fuera", t: 2.5 + i * 2.5, objetivo: null, pierna: false, paso: i,
         pelaje: i ? ["#f4f1e8", "#8a5a32"] : ["#c98a42", "#7a4a22"] })),
     };
+    juego.memo = null;
     juego.proximo = { color: elegirItem(null), bomba: juego.bombaEnTiro === 1, comodin: false };
     ocultarCapas();
+    if (c.memorama) { crearMemorama(c.memorama); return; }
     mensaje(`CENA ${n}`, CX, 100, "#ffd23f", 1.8);
     mensaje(c.titulo, CX, 110, "#ffffff", 2.4);
     if (c.bomba) mensaje("¡CUIDADO CON LA BOMBA!", CX, 120, "#ff8a8a", 2.4);
@@ -826,13 +866,18 @@
     if (c.ladrones) mensaje("SI FALLAS, ¡SE LA LLEVAN!", CX, 120, "#ffb3a8", 2.6);
     if (c.perros) mensaje("¡CUIDADO CON LOS PERRITOS!", CX, 120, "#ffb3a8", 2.6);
     if (c.luces) mensaje("¡SÓLO FRUTA AL PONCHE!", CX, 120, "#ff8a8a", 2.6);
-    if (c.gigantes) mensaje("LLENA SU BARRA DE HAMBRE", CX, 120, "#bfe3ff", 2.6);
+    if (c.gigantes && !c.pedidos) mensaje("LLENA SU BARRA DE HAMBRE", CX, 120, "#bfe3ff", 2.6);
+    if (c.pedidos) mensaje("DALE A CADA QUIEN LO QUE PIDIÓ", CX, 120, "#bfe3ff", 2.6);
   }
 
   // Elige lo siguiente que se lanza (basura o algo que no es fruta de vez en cuando, según el nivel)
   function elegirItem(anterior) {
     const c = juego.cfg;
     let lista = c.items;
+    if (c.pedidos && juego.cena) {                     // sólo lo que alguien todavía está pidiendo
+      const faltan = juego.cena.personas.filter(p => p.hambre > 0).map(p => p.pedido);
+      if (faltan.length) lista = faltan;
+    }
     if (c.basura && Math.random() < c.basura) lista = BASURA;
     if (c.noFruta && Math.random() < c.probNoFruta) lista = c.noFruta;
     let k, intentos = 0;
@@ -1000,7 +1045,9 @@
       const p = cena.personas.find(p => tocaPersona(p, x, y));
       if (!p) { fallar("¡DÁSELO A ALGUIEN!"); return; }
       if (p.hambre <= 0) { fallar("¡YA NO PUEDE MÁS!"); return; }
+      if (c.pedidos && p.pedido !== k) { fallar("¡NO PIDIÓ ESO!"); return; }
       p.hambre--; p.come = 0.8;
+      if (c.pedidos && !cena.personas.some(o => o.hambre > 0 && o.pedido === juego.proximo.color)) prepararSiguiente();
       tono(330, 0.06, "square", 0.05); tono(392, 0.06, "square", 0.05, 0.12);
       acierto(p.hambre ? "¡ÑAM!" : "¡SATISFECHO!", p.x, MESA.y0 - 22 * escalaPersonas());
       return;
@@ -1068,8 +1115,10 @@
     mensaje(`PIÑATA ${n}`, CX, 150, "#ffd23f", 1.8);
     const textos = { 1: `¡${c.golpes} GOLPES Y SE ROMPE!`, 2: "¡RECUERDA DÓNDE ESTÁ!", 3: "¡NO LE PEGUES A LA ROPA!", 4: "¡CADA VEZ MÁS RÁPIDO!",
                      5: "¡OJO CON LAS DINAMITAS!", 6: "¡NO LE PEGUES A LAS FLORES!", 7: "¡NO LE PEGUES A LOS NIÑOS!",
-                     8: "¡CHIQUITA: UN GOLPE!", 9: "¡EL BURRITO! 7 GOLPES", 10: "¡LLÉNALA! SIN CARBÓN" };
+                     8: "¡CHIQUITA: UN GOLPE!", 9: "¡EL BURRITO! 7 GOLPES", 10: "¡LLÉNALA! SIN CARBÓN",
+                     11: "¡SE MUEVE Y HAY DINAMITA!", 12: "¡PÉGALE CUANDO BRILLE!", 13: "¡CHIQUITA Y SE MUEVE!", 14: "", 15: "¡LLÉNALA! DINAMITA Y CARBÓN" };
     mensaje(textos[n], CX, 160, "#ffffff", 2.2);
+    if (c.memorama) crearMemorama(c.memorama);
   }
 
   // Lo que sigue en el lanzador: palo, dinamita (bomba) o, en la 10, dulce/juguete/fruta/carbón
@@ -1090,6 +1139,7 @@
 
   function actualizarPinata(dt) {
     const p = juego.pinata;
+    p.dorada = !juego.cfg.dorada || (juego.tiempo % 3) < 1.3;     // piñata 12: brilla dorada a ratos
     if (juego.cfg.mueve && juego.estado === "jugando") {
       p.fase += dt * juego.cfg.mueve.velocidad;
       p.ax = Math.round(CX + Math.sin(p.fase * Math.PI * 2) * juego.cfg.mueve.amplitud);
@@ -1178,6 +1228,7 @@
         perderPinata("carbon", "¡CARBÓN EN LA PIÑATA!"); return; }
       if (p.dentro.includes(cat)) { v.fase = "cayendo"; v.vx = azar(-30, 30); v.vy = -20; sonidos.fallar(); mensaje(`¡YA TIENE ${cat.toUpperCase()}!`, CX, Math.round(c.y) - 34, "#ff8a8a", 0.9); return; }
       p.dentro.push(cat); juego.aciertos++; v.fase = "fin"; p.golpes = p.dentro.length;
+      if (!juego.proximo.bomba && p.dentro.includes(categoriaPinata(juego.proximo.color))) prepararSiguiente();   // eso ya no hace falta
       p.vang += 0.4; chispas(c.x, c.y, "#fff4b8", 14); sonidos.atorar();
       mensaje(`¡${ITEMS[k] || cat.toUpperCase()} ADENTRO!`, Math.round(c.x), Math.round(c.y) - 34, "#ffffff", 0.9);
       if (p.dentro.length >= juego.cfg.llenar.length) {
@@ -1192,6 +1243,10 @@
       v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
       for (let i = 0; i < 14; i++) juego.particulas.push({ x: v.x, y: v.y, vx: azar(-40, 40), vy: azar(-40, 10), vida: 1, color: i % 3 ? "#e83b3b" : "#2fa54a", g: 160, suelo: true });
       sonidos.fallar(); perderPinata("flores", "¡LE PEGASTE A LAS FLORES!"); return;
+    }
+    if (toca && !p.dorada) {                             // piñata 12: todavía no brilla
+      v.fase = "cayendo"; v.vx = azar(-30, 30); v.vy = -20; sonidos.fallar();
+      mensaje("¡ESPERA A QUE BRILLE!", CX, Math.max(12, Math.round(c.y) - 34), "#ff8a8a", 0.9); return;
     }
     if (toca) {
       p.golpes++; juego.aciertos++;
@@ -1238,7 +1293,7 @@
   // ------------------------------------------------------------------ Lanzar y resolver
   function lanzar(x = posLanzador(), p = fuerza()) {
     if (juego.estado !== "jugando" || juego.tirosRestantes <= 0) return false;
-    if (juego.modo === "botas" && juego.cfg.memorama) return false;   // el memorama se juega tocando
+    if (juego.cfg.memorama) return false;             // el memorama se juega tocando
     if (juego.vuelos.some(v => v.fase === "subiendo" || v.fase === "deslizando")) return false;   // una esfera subiendo a la vez
     const altura = 18 + p * 196;                      // cuánto sube según la barra de fuerza
     const vy = -Math.sqrt(2 * GRAVEDAD * altura);
@@ -1521,8 +1576,8 @@
     for (const g of juego.gatos) actualizarGato(g, dt);
     if (juego.modo === "arbol" && juego.cfg.trenes) actualizarTrenes(dt);
     if (juego.modo === "arbol" && juego.cfg.coposGrandes) actualizarCoposGrandes(dt);
-    if (juego.modo === "pinata" && juego.pinata) actualizarPinata(dt);
-    if (juego.modo === "cena" && juego.cena) actualizarCena(dt);
+    if (juego.modo === "pinata" && juego.pinata) { if (juego.cfg.memorama) actualizarMemorama(dt); else actualizarPinata(dt); }
+    if (juego.modo === "cena" && juego.cena) { if (juego.cfg.memorama) actualizarMemorama(dt); else actualizarCena(dt); }
     if (juego.modo === "botas" && juego.botas) actualizarBotas(dt);
     if (juego.cfg.gira) juego.rot += dt * juego.cfg.gira * Math.PI * 2 * (juego.estado === "jugando" ? 1 : 0.4);
     for (const c of juego.colgadas) {
@@ -1575,7 +1630,8 @@
     }
 
     if (juego.estado === "jugando" && juego.tirosRestantes <= 0 && juego.vuelos.length === 0
-        && (juego.modo === "pinata" ? !juego.pinata.rota
+        && (juego.cfg.memorama ? juego.memo.pares < juego.memo.total
+            : juego.modo === "pinata" ? !juego.pinata.rota
             : juego.modo === "cena" ? !cenaCompleta()
             : juego.modo === "botas" ? !botasCompletas()
             : juego.arboles.some(a => a.puestos < a.meta))) {
@@ -1857,6 +1913,11 @@
         const lleno_i = i < p.total - p.hambre;
         px(lleno_i ? (lleno ? "#5aff7a" : "#ffd23f") : "#4a2a3a", Math.round(bx + i * seg) + 1, by, Math.max(1, Math.round(seg) - 2), 4);
       }
+      if (p.pedido && !lleno) {                                   // globito con lo que pidió
+        const gy = by - 15;
+        px("#160c2a", x - 8, gy - 1, 16, 13); px("#ffffff", x - 7, gy, 14, 11); px("#ffffff", x - 1, gy + 11, 3, 2); px("#160c2a", x - 1, gy + 13, 3, 1);
+        dibujarItem(p.pedido, x, gy + 6, 0.5);
+      }
       if (lleno && Math.floor(juego.tiempo * 2) % 2) { px("#ff7ad1", x - 2, by - 6, 1, 1); px("#ff7ad1", x + 1, by - 6, 1, 1); px("#ff7ad1", x - 2, by - 5, 4, 1); px("#ff7ad1", x - 1, by - 4, 2, 1); }
     }
   }
@@ -1871,6 +1932,7 @@
 
   function dibujarEscenaCena() {
     const cena = juego.cena, c = juego.cfg;
+    if (c.memorama) { dibujarMemorama(); return; }
     if (cena) for (const p of cena.personas) dibujarPersona(p, c.gigantes);
     ctx.drawImage(capaMesa(c.centro || "pavo", !!c.servida), 0, 0);
     if (!cena) return;
@@ -2045,6 +2107,7 @@
 
   function dibujarEscenaPinata() {
     const p = juego.pinata;
+    if (juego.cfg.memorama) { dibujarMemorama(); return; }
     if (juego.cfg.flores) {                                         // pared de adobe con dos nochebuenas
       px("#e0a070", 0, 40, W, SUELO - 40); for (let y = 44; y < SUELO; y += 8) for (let x = ((y >> 3) % 2) * 8; x < W; x += 16) px("#c88858", x, y, 14, 1);
       px("#b06a40", 0, 40, W, 3);
@@ -2074,7 +2137,11 @@
       const t = i / pasos;
       px(i % 4 === 0 ? "#b89a60" : "#d8c08a", Math.round(p.ax + (c.x - p.ax) * t), Math.round(p.ay + (c.y - p.ay) * t));
     }
+    if (juego.cfg.dorada && p.dorada && !p.rota) {               // halo dorado mientras brilla
+      for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + juego.tiempo; px(i % 2 ? "#ffd23f" : "#fff4b8", Math.round(c.x + Math.cos(a) * 27), Math.round(c.y + Math.sin(a) * 27), 2, 2); }
+    }
     dibujarPinata(c.x, c.y, p);
+    if (juego.cfg.dorada && p.dorada && !p.rota) { ctx.globalAlpha = 0.35; for (let dy = -14; dy <= 14; dy++) { const r = Math.round(Math.sqrt(196 - dy * dy)); px("#ffd23f", c.x - r, c.y + dy, r * 2, 1); } ctx.globalAlpha = 1; }
     dibujarTendederos();
     for (const n of juego.pinataNinos || []) dibujarNino({ ...n, pie: SUELO + Math.round(n.salto), atrapa: n.salto < -4 ? 1 : 0, espera: n.espera });
   }
@@ -2149,7 +2216,7 @@
       if (cena.perros.some(p => p.estado === "salta" && Math.abs(x - p.x) <= 8 && Math.abs(y - (190 + p.y)) <= 8)) return "estorbo";
       if (c.gigantes) {
         const p = cena.personas.find(p => tocaPersona(p, x, y));
-        return p ? (p.hambre > 0 ? "bien" : "estorbo") : null;
+        return p ? (p.hambre > 0 && (!c.pedidos || p.pedido === k) ? "bien" : "estorbo") : null;
       }
       if (c.centro === "olla") return enOlla(x, y) ? (esFruta(k) ? "bien" : "estorbo") : null;
       return sobreMesa(x, y) ? "bien" : null;
@@ -2166,7 +2233,7 @@
       const toca = !p.rota && !p.llena && Math.hypot(x - c.x, y - c.y) <= alcancePinata();
       if (toca && (bomba || juego.proximo.color === "carbon")) return "estorbo";
       if (toca && juego.cfg.llenar && p.dentro.includes(categoriaPinata(juego.proximo.color))) return "estorbo";
-      if (toca) return "bien";
+      if (toca) return p.dorada === false ? "estorbo" : "bien";
       if (juego.cfg.flores && FLORES.some(([fx, fy]) => Math.hypot(x - fx, y - fy) <= 13)) return "estorbo";
       return null;
     }
@@ -2335,7 +2402,7 @@
       ctx.globalAlpha = juego.quema.flash * 0.6; px("#fff4b8", 0, 0, W, H); ctx.globalAlpha = 1;
     }
 
-    if ((juego.estado === "jugando" || juego.estado === "estrella") && !(juego.modo === "botas" && juego.cfg.memorama)) {
+    if ((juego.estado === "jugando" || juego.estado === "estrella") && !juego.cfg.memorama) {
       dibujarMira();
       dibujarLanzador(posLanzador());
       dibujarBarraFuerza();
@@ -2345,9 +2412,10 @@
     if (juego.estado !== "inicio") {
       px("rgba(0,0,0,.45)", 0, 0, W, 9);
       texto(juego.modo === "pinata" ? `PIÑATA ${juego.nivel}` : juego.modo === "cena" ? `CENA ${juego.nivel}` : juego.modo === "botas" ? `BOTAS ${juego.nivel}` : `NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
-      if (juego.modo === "botas") {
-        if (!juego.cfg.memorama) { const t = `${botasLlenas()}/${botasMeta()}`; dibujarItem(juego.cfg.items[0], 64, 4, 0.5); texto(t, 71, 2, botasCompletas() ? "#8affa8" : "#fff"); }
-        else { const t = `${juego.botas.pares}/${PARES_MEMORAMA.length}`; texto(t, 66, 2, "#fff"); }
+      if (juego.cfg.memorama && juego.memo) {
+        const t = `${juego.memo.pares}/${juego.memo.total}`; texto(t, 66, 2, "#fff");
+      } else if (juego.modo === "botas") {
+        const t = `${botasLlenas()}/${botasMeta()}`; dibujarItem(juego.cfg.items[0], 64, 4, 0.5); texto(t, 71, 2, botasCompletas() ? "#8affa8" : "#fff");
       } else if (juego.modo === "cena") {
         const t = `${Math.min(progresoCena(), juego.cfg.meta)}/${juego.cfg.meta}`;
         dibujarItem(juego.cfg.items[0], 64, 4, 0.5); texto(t, 71, 2, juego.cena.velas ? "#8affa8" : "#fff");
@@ -2380,7 +2448,7 @@
           if (Math.floor(juego.tiempo * 2) % 2) { px("rgba(255,244,184,.7)", pt.x - 5, pt.y, 2, 1); px("rgba(255,244,184,.7)", pt.x + 4, pt.y, 2, 1); }
         }
       }
-      const t = juego.modo === "botas" && juego.cfg.memorama ? `INTENTOS ${juego.tirosRestantes}` : `TIROS ${juego.tirosRestantes}`;
+      const t = juego.cfg.memorama ? `INTENTOS ${juego.tirosRestantes}` : `TIROS ${juego.tirosRestantes}`;
       texto(t, W - anchoTexto(t) - 2, 2, juego.tirosRestantes <= 3 ? "#ff8a8a" : "#fff");
       // Nivel por pisos: un indicador del color de cada piso, a la izquierda, a su altura
       if (juego.pisos && juego.pisos.length) juego.pisos.forEach((p, i) => {
@@ -2426,26 +2494,180 @@
     }
   }
 
-  // ------------------------------------------------------------------ Modo Botas Navideñas
-  // Botas colgadas de la chimenea: se les lanzan regalos, dulces y chocolates (la 4 es un memorama)
-  const BOTAS = {
-    1: { tiros: 10, botas: 3, items: ["regalo"], carbon: 0.3, velLanzador: 0.4, velFuerza: 0.62,
-         titulo: "¡UN REGALO EN CADA BOTA!", gana: "¡BOTAS LLENAS!" },
-    2: { tiros: 12, botas: 5, llenas: 2, items: ["regalo"], carbon: 0.3, velLanzador: 0.4, velFuerza: 0.62,
-         titulo: "¡SÓLO A LAS BOTAS VACÍAS!", gana: "¡BOTAS LLENAS!" },
-    3: { tiros: 10, botas: 3, etiquetas: ["dulce", "dulce", "juguete"], items: ["dulce", "juguete"], velLanzador: 0.4, velFuerza: 0.62,
-         titulo: "¡CADA COSA EN SU BOTA!", gana: "¡TODO EN SU LUGAR!" },
-    4: { memorama: true, tiros: 10, titulo: "¡MEMORAMA DE BOTAS!", gana: "¡TODOS LOS PARES!" },
-    5: { tiros: 10, botas: 3, etiquetas: ["dulce", "barra", "barra"], items: ["dulce", "barra"], peso: true, velLanzador: 0.4, velFuerza: 0.62,
-         titulo: "¡UNA SOLA COSA POR BOTA!", gana: "¡BOTAS LLENAS!" },
-    6: { tiros: 12, botas: 2, columpio: true, items: ["caramelo", "barra"], velLanzador: 0.4, velFuerza: 0.62,
-         titulo: "¡BOTAS COLUMPIO!", gana: "¡BOTAS LLENAS!" },
+  // ------------------------------------------------------------------ Memorama (botas, cena y piñata)
+  // Se juega tocando: cada carta esconde algo; hay que juntar pares (o tríos) iguales antes de quedarse sin intentos
+  const COSAS_MEMO = {
+    botas: ["juguete", "osito", "dulce", "caramelo", "esfera", "esferaRoja", "regalo", "baston"],
+    cena: ["tamal", "ponche", "bunuelo", "ensalada", "pan", "chocolate", "pierna", "naranja"],
+    pinata: ["dulce", "caramelo", "juguete", "osito", "naranja", "manzana"],
   };
-  const ULTIMA_BOTA = 6;
+  function crearMemorama(m) {                       // m: { filas: 3 | 4, grupo: 2 | 3, limite: segundos }
+    const grupo = m.grupo || 2, total = (m.filas * 4) / grupo;
+    const cosas = COSAS_MEMO[juego.modo].slice(0, total).flatMap(k => Array(grupo).fill(k)).sort(() => Math.random() - 0.5);
+    const paso = m.filas === 4 ? 44 : 58, y0 = m.filas === 4 ? 28 : 34;
+    const xs = juego.modo === "botas" ? [22, 58, 94, 130] : [24, 60, 96, 132];
+    juego.memo = { grupo, total, pares: 0, fallos: 0, abiertas: [], tCerrar: 0, limite: m.limite || 0, tFin: 0, perdida: "",
+      lista: cosas.map((k, i) => ({ x: xs[i % 4], y: y0 + ((i / 4) | 0) * paso, w: 20, h: 30, ...colorBota(i),
+                                    cosa: k, abierta: false, par: false, items: [], brillo: 0, f: i * 0.7 })) };
+    juego.tirosRestantes = juego.cfg.tiros;
+    juego.mensajes = [];
+    const que = grupo === 3 ? "3 IGUALES: ¡TRÍOS!" : "2 IGUALES: ¡PARES!";
+    mensaje(`${juego.modo === "pinata" ? "PIÑATA" : juego.modo === "cena" ? "CENA" : "BOTAS"} ${juego.nivel}: MEMORAMA`, CX, 212, "#ffd23f", 2.4);
+    mensaje(`TOCA Y ENCUENTRA ${que}`, CX, 222, "#ffffff", 3);
+    if (m.limite) mensaje(`¡TIENES ${m.limite} SEGUNDOS!`, CX, 232, "#ff8a8a", 3);
+  }
+
+  function tocarMemorama(x, y) {
+    const m = juego.memo;
+    if (!juego.cfg.memorama || !m || juego.estado !== "jugando" || m.tCerrar) return false;
+    const b = m.lista.find(b => !b.abierta && !b.par && x >= b.x - 14 && x <= b.x + 17 && y >= b.y - 6 && y <= b.y + 34);
+    if (!b) return false;
+    b.abierta = true; b.brillo = 0.3; m.abiertas.push(b);
+    tono(660 + m.abiertas.length * 220, 0.08, "square", 0.05);
+    const iguales = m.abiertas.every(o => o.cosa === m.abiertas[0].cosa);
+    if (!iguales || m.abiertas.length === m.grupo) m.tCerrar = juego.tiempo + (iguales ? 0.35 : 0.9);
+    return true;
+  }
+
+  function actualizarMemorama(dt) {
+    const m = juego.memo;
+    for (const b of m.lista) b.brillo = Math.max(0, b.brillo - dt);
+    if (m.tCerrar && juego.tiempo >= m.tCerrar && juego.estado === "jugando") {
+      const ab = m.abiertas, iguales = ab.every(o => o.cosa === ab[0].cosa);
+      if (iguales && ab.length === m.grupo) {
+        ab.forEach(o => { o.par = true; chispas(o.x, o.y + 14, "#8affa8", 8); });
+        m.pares++; juego.aciertos++; sonidos.atorar();
+        mensaje(m.grupo === 3 ? "¡TRÍO!" : "¡PAR!", CX, 212, "#8affa8", 0.8);
+        if (m.pares >= m.total) ganarMemorama();
+      } else {
+        ab.forEach(o => { o.abierta = false; });
+        m.fallos++; juego.tirosRestantes--; juego.tirosUsados++; sonidos.fallar();
+        mensaje("¡NO SON IGUALES!", CX, 212, "#ff8a8a", 0.8);
+      }
+      m.abiertas = []; m.tCerrar = 0;
+    }
+    if (m.limite && juego.estado === "jugando" && juego.tiempo >= m.limite) {
+      m.perdida = "tiempo"; m.tFin = juego.tiempo; juego.estado = "memoPerdida";
+      mensaje("¡SE ACABÓ EL TIEMPO!", CX, 212, "#ff8a8a", 3, true); sonidos.fallar();
+    }
+    if (m.perdida && juego.tiempo - m.tFin > 2) terminarNivel(false, m.perdida);
+    if (juego.estado === "estrella" && m.tFin && juego.tiempo - m.tFin > 3) terminarNivel(true);
+  }
+  function ganarMemorama() {
+    const m = juego.memo;
+    m.tFin = juego.tiempo; juego.estado = "estrella";
+    for (const b of m.lista) chispas(b.x, b.y + 14, "#ffd23f", 6);
+    sonidos.estrella(); mensaje(juego.cfg.gana || "¡LO LOGRASTE!", CX, 212, "#ffd23f", 4, true);
+  }
+  // Texto del final de un memorama (sirve para los tres modos)
+  function finMemorama(gano, motivo) {
+    const m = juego.memo, cosa = m.grupo === 3 ? "tríos" : "pares";
+    if (gano) return `Encontraste los <span class="dato">${m.total} ${cosa}</span>.<br>Fallos: <span class="dato">${m.fallos}</span> de ${juego.cfg.tiros}`
+      + (m.limite ? ` · Tiempo: <span class="dato">${Math.round(m.tFin)} s</span>` : "");
+    return [motivo === "tiempo" ? "¡Se acabó el tiempo!" : "Se acabaron los intentos",
+            `Encontraste <span class="dato">${m.pares} de ${m.total}</span> ${cosa}. Fíjate bien en lo que sale en cada una. ¡Inténtalo otra vez!`];
+  }
+
+  // ---- cartas
+  function dibujarCartaBota(b) {
+    dibujarBota(b, false);
+    const cx = Math.round(b.x), cy = Math.round(b.y) + 15;
+    if (b.abierta || b.par) {
+      px(b.par ? "#8affa8" : "#ffffff", cx - 9, cy - 8, 18, 15); px("#f4f1e8", cx - 8, cy - 7, 16, 13);
+      dibujarItem(b.cosa, cx, cy, 1);
+    } else texto("?", cx - 1, cy - 3, "#ffd23f", "#3a2414");
+  }
+  function dibujarCartaPlato(b) {
+    const cx = Math.round(b.x), y = Math.round(b.y);
+    px("#5a3416", cx - 16, y + 29, 32, 3); px("#7a4a22", cx - 16, y + 29, 32, 1);          // repisa
+    px("#c0c8d8", cx - 13, y + 26, 26, 3); px("#ffffff", cx - 12, y + 25, 24, 3);            // plato
+    if (b.abierta || b.par) {
+      dibujarItem(b.cosa, cx, y + 19, 1);
+      // la campana levantada, de lado
+      px("#9aa4b8", cx + 6, y - 2, 10, 2); px("#d8dee8", cx + 7, y - 4, 8, 2); px("#9aa4b8", cx + 10, y - 6, 2, 2);
+      if (b.par) { px("#1e7a3a", cx - 12, y + 20, 1, 1); px("#1e7a3a", cx - 11, y + 21, 1, 1); px("#1e7a3a", cx - 10, y + 20, 1, 1); px("#1e7a3a", cx - 9, y + 19, 1, 1); }
+    } else {
+      for (let j = 0; j < 16; j++) {                                                          // campana plateada
+        const r = Math.round(Math.sqrt(Math.max(0, 1 - ((15 - j) / 16) ** 2)) * 12);
+        px(j < 3 ? "#ffffff" : "#c8d0dc", cx - r, y + 9 + j, r * 2, 1); px("#8a94a8", cx + r - 2, y + 9 + j, 2, 1);
+      }
+      px("#8a94a8", cx - 2, y + 6, 4, 3); px("#ffffff", cx - 8, y + 14, 2, 4);
+      texto("?", cx - 1, y + 15, "#ffd23f", "#3a2414");
+    }
+  }
+  function dibujarCartaPinata(b) {
+    const cx = Math.round(b.x), cy = Math.round(b.y) + 14;
+    px("#c98a42", cx, b.y - 4, 1, 8);                                                          // cuerdita
+    if (b.abierta || b.par) {
+      px(b.par ? "#8affa8" : "#ffffff", cx - 10, cy - 9, 20, 18); px("#f4f1e8", cx - 9, cy - 8, 18, 16);
+      dibujarItem(b.cosa, cx, cy, 1);
+    } else {
+      for (let k = 0; k < 5; k++) {                                                          // picos
+        const a = -Math.PI / 2 + k * Math.PI * 2 / 5 + Math.sin(juego.tiempo * 2 + b.f) * 0.15;
+        for (let r = 7; r < 14; r++) px(COLORES_PINATA[(k + b.f * 10) % 7 | 0], Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), r < 11 ? 2 : 1, r < 11 ? 2 : 1);
+      }
+      for (let dy = -7; dy <= 7; dy++) { const r = Math.round(Math.sqrt(49 - dy * dy)); px(dy < -2 ? "#ffd23f" : dy < 3 ? "#ff3fa4" : "#3fd2ff", cx - r, cy + dy, r * 2 + 1, 1); }
+      texto("?", cx - 1, cy - 2, "#ffffff", "#3a2414");
+    }
+  }
+  function dibujarMemorama() {
+    const m = juego.memo;
+    const filas = [...new Set(m.lista.map(b => b.y))];
+    if (juego.modo !== "cena") for (const y of filas) {                                       // cuerdas con guirnalda
+      const yc = y - 4;
+      for (let x = 4; x < 156; x++) px("#c98a42", x, yc + Math.round(Math.sin(x / 26) * 1.5), 1, 1);
+      for (let x = 4; x < 156; x += 12) px("#2fa54a", x, yc - 1, 3, 2);
+    }
+    for (const b of m.lista) {
+      if (juego.modo === "botas") dibujarCartaBota(b);
+      else if (juego.modo === "cena") dibujarCartaPlato(b);
+      else dibujarCartaPinata(b);
+      if (b.brillo > 0) { ctx.globalAlpha = b.brillo; px("#ffffff", b.x - 12, b.y, 26, 32); ctx.globalAlpha = 1; }
+    }
+    if (juego.estado === "jugando") {
+      const t = `${m.grupo === 3 ? "TRÍOS" : "PARES"} ${m.pares}/${m.total}`;
+      texto(t, Math.round(CX - anchoTexto(t) / 2), 200, "#fff");
+      if (m.limite) {
+        const resta = Math.max(0, Math.ceil(m.limite - juego.tiempo)), tt = `TIEMPO ${resta}`;
+        texto(tt, 2, 12, resta <= 10 && Math.floor(juego.tiempo * 4) % 2 ? "#ff5a5a" : "#ffd23f");
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ Modo Botas Navideñas
+  // Botas colgadas de la chimenea: se les lanzan regalos, dulces y chocolates (algunos niveles son memorama)
+  const BOTAS = {
+    1: { tiros: 10, botas: 3, items: ["regalo"], carbon: 0.3, titulo: "¡UN REGALO EN CADA BOTA!", gana: "¡BOTAS LLENAS!" },
+    2: { tiros: 12, botas: 5, llenas: 2, items: ["regalo"], carbon: 0.3, titulo: "¡SÓLO A LAS BOTAS VACÍAS!", gana: "¡BOTAS LLENAS!" },
+    3: { tiros: 10, botas: 3, etiquetas: ["dulce", "dulce", "juguete"], items: ["dulce", "juguete"], titulo: "¡CADA COSA EN SU BOTA!", gana: "¡TODO EN SU LUGAR!" },
+    4: { memorama: { filas: 3 }, tiros: 10, titulo: "¡MEMORAMA DE BOTAS!", gana: "¡TODOS LOS PARES!" },
+    5: { tiros: 10, botas: 3, etiquetas: ["dulce", "barra", "barra"], items: ["dulce", "barra"], peso: true, titulo: "¡UNA SOLA COSA POR BOTA!", gana: "¡BOTAS LLENAS!" },
+    6: { tiros: 12, botas: 2, columpio: true, items: ["caramelo", "barra"], titulo: "¡BOTAS COLUMPIO!", gana: "¡BOTAS LLENAS!" },
+    // 7: siete botas en la repisa, 3 ya llenas, y carbón
+    7: { tiros: 12, botas: 7, llenas: 3, items: ["regalo"], carbon: 0.3, titulo: "¡SIETE BOTAS!", gana: "¡BOTAS LLENAS!" },
+    // 8: memorama grande: 16 botas, 8 pares
+    8: { memorama: { filas: 4 }, tiros: 12, titulo: "¡MEMORAMA DE 16 BOTAS!", gana: "¡TODOS LOS PARES!" },
+    // 9: cinco botas con etiqueta (dulce, juguete y chocolate) y carbón
+    9: { tiros: 14, botas: 5, etiquetas: ["dulce", "dulce", "juguete", "juguete", "barra"], items: ["dulce", "juguete", "barra"], carbon: 0.25,
+         titulo: "¡ETIQUETAS Y CARBÓN!", gana: "¡TODO EN SU LUGAR!" },
+    // 10: tres botas columpio: un caramelo, un chocolate y un dulce, uno en cada una
+    10: { tiros: 14, botas: 3, columpio: true, items: ["caramelo", "barra", "dulce"], titulo: "¡TRES BOTAS COLUMPIO!", gana: "¡BOTAS LLENAS!" },
+    // 11: cinco botas con etiqueta y una sola cosa por bota (si le pones 2, se cae)
+    11: { tiros: 12, botas: 5, etiquetas: ["dulce", "barra", "juguete", "dulce", "barra"], items: ["dulce", "juguete", "barra"], peso: true,
+          titulo: "¡UNA COSA POR BOTA!", gana: "¡BOTAS LLENAS!" },
+    // 12: memorama contra reloj
+    12: { memorama: { filas: 4, limite: 75 }, tiros: 14, titulo: "¡MEMORAMA CONTRA RELOJ!", gana: "¡A TIEMPO!" },
+    // 13: se va la luz en la sala: 4 botas, un regalo en cada una, y carbón
+    13: { tiros: 12, botas: 4, items: ["regalo"], carbon: 0.25, apagon: true, titulo: "¡SE VA A IR LA LUZ!", gana: "¡BOTAS LLENAS!" },
+    // 14: memorama de tríos
+    14: { memorama: { filas: 3, grupo: 3 }, tiros: 10, titulo: "¡MEMORAMA DE TRÍOS!", gana: "¡TODOS LOS TRÍOS!" },
+    // 15: gran final: 7 botas, 2 llenas, etiquetas, carbón y una sola cosa por bota
+    15: { tiros: 16, botas: 7, llenas: 2, etiquetas: ["dulce", "juguete", "barra", "regalo", "dulce"], items: ["dulce", "juguete", "barra", "regalo"],
+          carbon: 0.2, peso: true, fuegos: true, titulo: "¡LA GRAN NOCHE DE BOTAS!", gana: "¡FELIZ NAVIDAD!" },
+  };
+  const ULTIMA_BOTA = 15;
   const REPISA = 76;                                                // y de la repisa de la chimenea
   const COLORES_BOTA = [["#c8323a", "#8a1f26"], ["#2fa54a", "#1e6a34"], ["#3f7fd0", "#244f8e"], ["#b05cff", "#6a2aa8"], ["#e8a020", "#a86a10"]];
-  const PARES_MEMORAMA = ["juguete", "osito", "dulce", "caramelo", "esfera", "esferaRoja"];
-  const QUE_ES = { juguete: "juguete", osito: "juguete", dulce: "dulce", caramelo: "dulce", esfera: "adorno", esferaRoja: "adorno" };
 
   function empezarBotas(n) {
     juego.partida = (juego.partida || 0) + 1;
@@ -2460,35 +2682,34 @@
     juego.pinata = null; juego.cena = null; juego.quema = null; juego.quemado = false; juego.viento = 0;
     juego.avisoApagon = false; juego.luzVuelve = 0; juego.felizNavidad = false; juego.comodinEnTiro = 0; juego.bombaEnTiro = 0;
     let lista = [];
-    if (c.memorama) {                                   // 3 filas x 4 columnas, 6 pares revueltos
-      const cosas = [...PARES_MEMORAMA, ...PARES_MEMORAMA].sort(() => Math.random() - 0.5);
-      lista = cosas.map((k, i) => ({ x: 22 + (i % 4) * 36, y: 34 + ((i / 4) | 0) * 58, w: 20, h: 30, ...colorBota(i),
-                                     cosa: k, abierta: false, par: false, items: [], brillo: 0 }));
-    } else {
-      const xs = { 2: [52, 108], 3: [34, 78, 122], 5: [18, 48, 78, 108, 138] }[c.botas];
-      const llenas = c.llenas ? [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, c.llenas) : [];
+    if (!c.memorama) {
+      const xs = c.columpio && c.botas === 3 ? [30, 72, 114] : { 2: [52, 108], 3: [34, 78, 122], 4: [24, 58, 92, 126], 5: [18, 48, 78, 108, 138], 7: [13, 33, 53, 73, 93, 113, 133] }[c.botas];
+      const llenas = c.llenas ? xs.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, c.llenas) : [];
       const etiquetas = c.etiquetas ? [...c.etiquetas].sort(() => Math.random() - 0.5) : [];
+      let iEtiqueta = 0;
       lista = xs.map((x, i) => {
-        const grande = c.botas <= 3;
-        const b = { x, y: REPISA + 8, w: grande ? 24 : 18, h: grande ? 34 : 28, ...colorBota(i), items: [], llena: llenas.includes(i),
-                    etiqueta: etiquetas[i] || null, cae: 0, vy: 0, brillo: 0 };
+        const tam = c.columpio && c.botas === 3 ? [20, 30] : c.botas <= 3 ? [24, 34] : c.botas <= 5 ? [18, 28] : [13, 26];
+        const b = { x, y: REPISA + 8, w: tam[0], h: tam[1], ...colorBota(i), items: [], llena: llenas.includes(i),
+                    etiqueta: null, cae: 0, vy: 0, brillo: 0 };
         if (b.llena) b.items = ["dulce", "regalo"];
-        if (c.columpio) { b.ax = x; b.largo = 30; b.fase = i * Math.PI; b.y = REPISA + 4 + b.largo; }
+        else if (etiquetas.length) b.etiqueta = etiquetas[iEtiqueta++] || null;
+        if (c.columpio) { b.ax = x; b.largo = 30; b.fase = i * Math.PI * (c.botas === 3 ? 0.66 : 1); b.y = REPISA + 4 + b.largo; b.amplitud = c.botas === 3 ? 0.8 : 1.5; }
         return b;
       });
     }
-    juego.botas = { lista, perdida: "", tFin: 0, abiertas: [], tCerrar: 0, pares: 0, fallos: 0 };
+    juego.botas = { lista, perdida: "", tFin: 0 };
+    juego.memo = null;
     juego.proximo = { color: elegirBotaItem(), bomba: false, comodin: false };
     if (c.columpio) moverColumpios(0);
     ocultarCapas();
+    if (c.memorama) { crearMemorama(c.memorama); return; }
     mensaje(`BOTAS ${n}`, CX, 136, "#ffd23f", 1.8);
     mensaje(c.titulo, CX, 146, "#ffffff", 2.6);
     if (c.carbon) mensaje("¡EL CARBÓN, LEJOS DE LAS BOTAS!", CX, 156, "#ff8a8a", 2.8);
-    if (c.llenas) mensaje("2 YA ESTÁN LLENAS", CX, 166, "#bfe3ff", 2.8);
-    if (c.etiquetas && !c.peso) mensaje("MIRA SU ETIQUETA", CX, 156, "#bfe3ff", 2.8);
-    if (c.peso) mensaje("SI LE PONES 2, ¡SE CAE!", CX, 156, "#ff8a8a", 2.8);
-    if (c.columpio) mensaje("UN CARAMELO Y UN CHOCOLATE", CX, 156, "#bfe3ff", 2.8);
-    if (c.memorama) { juego.mensajes = []; mensaje("BOTAS 4", CX, 214, "#ffd23f", 2); mensaje("TOCA 2 BOTAS: ¡ENCUENTRA LOS PARES!", CX, 224, "#ffffff", 3); }
+    if (c.llenas) mensaje(`${c.llenas} YA ESTÁN LLENAS`, CX, 166, "#bfe3ff", 2.8);
+    if (c.etiquetas && !c.peso && !c.carbon) mensaje("MIRA SU ETIQUETA", CX, 156, "#bfe3ff", 2.8);
+    if (c.peso) mensaje("SI LE PONES 2, ¡SE CAE!", CX, c.carbon ? 176 : 156, "#ff8a8a", 2.8);
+    if (c.columpio) mensaje(c.botas === 3 ? "CARAMELO, CHOCOLATE Y DULCE" : "UN CARAMELO Y UN CHOCOLATE", CX, 156, "#bfe3ff", 2.8);
   }
   const colorBota = i => ({ color: COLORES_BOTA[i % COLORES_BOTA.length][0], sombra: COLORES_BOTA[i % COLORES_BOTA.length][1] });
 
@@ -2498,7 +2719,7 @@
     if (c.memorama) return "regalo";
     if (c.carbon && juego.tirosUsados >= 1 && juego.proximo && juego.proximo.color !== "carbon" && Math.random() < c.carbon) return "carbon";
     if (c.etiquetas) {
-      const faltan = b.lista.filter(x => !x.items.length).map(x => x.etiqueta);
+      const faltan = b.lista.filter(x => !x.items.length && x.etiqueta).map(x => x.etiqueta);
       if (faltan.length) return faltan[(Math.random() * faltan.length) | 0];
     }
     if (c.columpio) {
@@ -2513,7 +2734,7 @@
       if (b.ax === undefined || b.cae) continue;
       b.fase += dt * 1.7;
       const ang = Math.sin(b.fase) * 0.62;
-      b.x = b.ax + Math.sin(ang) * b.largo * 1.5;
+      b.x = b.ax + Math.sin(ang) * b.largo * b.amplitud;
       b.y = REPISA + 4 + Math.cos(ang) * b.largo;
     }
   }
@@ -2521,8 +2742,8 @@
   const tocaBota = (b, x, y) => !b.cae && x >= b.x - b.w / 2 - 2 && x <= b.x + b.w / 2 + Math.round(b.w * 0.45) && y >= b.y - 7 && y <= b.y + b.h;
   const botaEn = (x, y) => juego.botas.lista.find(b => tocaBota(b, x, y));
   const botasLlenas = () => juego.botas.lista.filter(b => !b.llena && b.items.length).length;
-  const botasMeta = () => juego.cfg.memorama ? PARES_MEMORAMA.length : juego.botas.lista.filter(b => !b.llena).length;
-  const botasCompletas = () => juego.cfg.memorama ? juego.botas.pares >= PARES_MEMORAMA.length : botasLlenas() >= botasMeta();
+  const botasMeta = () => juego.botas.lista.filter(b => !b.llena).length;
+  const botasCompletas = () => juego.cfg.memorama ? juego.memo.pares >= juego.memo.total : botasLlenas() >= botasMeta();
 
   // ¿Qué pasaría si k cae en la bota b? "bien" o el motivo por el que no entra
   function reglaBota(b, k) {
@@ -2574,18 +2795,19 @@
     juego.botas.tFin = juego.tiempo; juego.estado = "estrella";
     juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
     for (const b of juego.botas.lista) chispas(b.x, b.y + 10, "#ffd23f", 14);
-    sonidos.estrella(); mensaje(juego.cfg.gana, CX, juego.cfg.memorama ? 214 : 140, "#ffd23f", 4, true);
+    sonidos.estrella(); mensaje(juego.cfg.gana, CX, 140, "#ffd23f", 4, true);
   }
   function perderBotas(motivo, texto) {
     const bs = juego.botas;
     bs.perdida = motivo; bs.tFin = juego.tiempo; juego.estado = "botasPerdida";
     juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
-    mensaje(texto, CX, juego.cfg.memorama ? 214 : 140, "#ff8a8a", 3, true);
+    mensaje(texto, CX, 140, "#ff8a8a", 3, true);
     sonidos.fallar();
   }
 
   function actualizarBotas(dt) {
     const bs = juego.botas, c = juego.cfg;
+    if (c.memorama) { actualizarMemorama(dt); return; }
     if (c.columpio) moverColumpios(dt);
     for (const b of bs.lista) {
       b.brillo = Math.max(0, b.brillo - dt);
@@ -2593,28 +2815,8 @@
         if (b.y >= SUELO - b.h + 4 && !b.golpe) { b.golpe = true; tono(90, 0.25, "square", 0.1); chispas(b.x, SUELO, "#ffffff", 10);
           b.items.forEach((k, i) => juego.particulas.push({ x: b.x + i * 6, y: SUELO - 4, vx: azar(-30, 30), vy: -50, vida: 1.6, color: k === "dulce" ? "#ff7ad1" : "#5a2e14", g: 200, suelo: true })); } }
     }
-    if (c.memorama && bs.abiertas.length === 2 && juego.tiempo >= bs.tCerrar) {
-      const [a, b] = bs.abiertas;
-      if (a.cosa === b.cosa) { a.par = b.par = true; bs.pares++; juego.aciertos++; chispas(a.x, a.y + 12, "#8affa8", 10); chispas(b.x, b.y + 12, "#8affa8", 10);
-        sonidos.atorar(); mensaje("¡PAR!", CX, 214, "#8affa8", 0.8);
-        if (botasCompletas()) ganarBotas(); }
-      else { a.abierta = b.abierta = false; bs.fallos++; juego.tirosRestantes--; juego.tirosUsados++; sonidos.fallar(); mensaje("¡NO SON IGUALES!", CX, 214, "#ff8a8a", 0.8); }
-      bs.abiertas = [];
-    }
     if (bs.perdida && juego.tiempo - bs.tFin > 2.4) terminarNivel(false, bs.perdida);
     if (juego.estado === "estrella" && juego.tiempo - bs.tFin > 3.2) terminarNivel(true);
-  }
-
-  // Memorama: se juega tocando las botas
-  function tocarMemorama(x, y) {
-    const bs = juego.botas;
-    if (juego.estado !== "jugando" || bs.abiertas.length >= 2) return false;
-    const b = bs.lista.find(b => !b.abierta && !b.par && x >= b.x - b.w / 2 - 3 && x <= b.x + b.w / 2 + 10 && y >= b.y - 6 && y <= b.y + b.h + 2);
-    if (!b) return false;
-    b.abierta = true; b.brillo = 0.3; bs.abiertas.push(b);
-    tono(660 + bs.abiertas.length * 220, 0.08, "square", 0.05);
-    if (bs.abiertas.length === 2) bs.tCerrar = juego.tiempo + 0.9;
-    return true;
   }
 
   function estadoMiraBotas(x, y) {
@@ -2651,10 +2853,6 @@
     for (const vx of [20, 140]) { p2(g, "#f4f1e8", vx, REPISA - 10, 4, 8); p2(g, "#ffd23f", vx + 1, REPISA - 13, 2, 3); }
     p2(g, "#c98a12", 72, REPISA - 16, 16, 14); p2(g, "#f4f1e8", 74, REPISA - 14, 12, 10); p2(g, "#1a1a20", 79, REPISA - 12, 1, 5); p2(g, "#1a1a20", 80, REPISA - 8, 3, 1);
   });
-  const capaCuerdas = crearCapa(g => {                       // memorama: tres cuerdas con ganchos
-    for (let f = 0; f < 3; f++) { const y = 30 + f * 58; for (let x = 4; x < 156; x++) p2(g, "#c98a42", x, y + Math.round(Math.sin(x / 26) * 1.5), 1, 1);
-      for (let x = 4; x < 156; x += 12) p2(g, "#2fa54a", x, y - 1, 3, 2); }
-  });
 
   function dibujarBota(b, conCosas = true) {
     const w = b.w, h = b.h, x0 = Math.round(b.x - w / 2), y0 = Math.round(b.y), toe = Math.round(w * 0.45);
@@ -2675,35 +2873,16 @@
     for (let i = 0; i < w; i += 3) px("#ffffff", x0 + i, y0 + 1 + (i % 2), 1, 1);
     px("#c98a42", Math.round(b.x) - 1, y0 - 3, 3, 1); px("#c98a42", Math.round(b.x) - 1, y0 - 2, 1, 2); px("#c98a42", Math.round(b.x) + 1, y0 - 2, 1, 2);   // gancho
     if (b.etiqueta) {                                        // etiqueta con lo que le toca
-      const tx = Math.round(b.x) - 5, ty = y0 + 9;
-      px("#3a2414", tx - 1, ty - 1, 12, 11); px("#f4f1e8", tx, ty, 10, 9);
-      dibujarItem(b.etiqueta, tx + 5, ty + 5, 0.5);
+      const tw = w < 16 ? 10 : 12, tx = Math.round(b.x) - (tw >> 1), ty = y0 + 8;
+      px("#3a2414", tx, ty - 1, tw, 11); px("#f4f1e8", tx + 1, ty, tw - 2, 9);
+      dibujarItem(b.etiqueta, tx + (tw >> 1), ty + 5, 0.5);
     }
     if (b.brillo > 0) { ctx.globalAlpha = b.brillo; px("#ffffff", x0 - 1, y0, w + toe + 1, h); ctx.globalAlpha = 1; }
   }
 
-  function dibujarMemorama(b) {
-    dibujarBota(b, false);
-    const cx = Math.round(b.x), cy = Math.round(b.y) + 15;
-    if (b.abierta || b.par) {
-      px(b.par ? "#8affa8" : "#ffffff", cx - 9, cy - 8, 18, 15); px("#f4f1e8", cx - 8, cy - 7, 16, 13);
-      dibujarItem(b.cosa, cx, cy, 1);
-      if (b.par) { px("#1e7a3a", cx + 5, cy + 4, 1, 1); px("#1e7a3a", cx + 6, cy + 5, 1, 1); px("#1e7a3a", cx + 7, cy + 4, 1, 1); px("#1e7a3a", cx + 8, cy + 3, 1, 1); }
-    } else {                                                  // boca abajo: un signo de interrogación
-      texto("?", cx - 1, cy - 3, "#ffd23f", "#3a2414");
-    }
-  }
-
   function dibujarEscenaBotas() {
     const bs = juego.botas;
-    if (juego.cfg.memorama) {
-      ctx.drawImage(capaCuerdas, 0, 0);
-      for (const b of bs.lista) dibujarMemorama(b);
-      // marcador de pares abajo
-      const t = `PARES ${bs.pares}/${PARES_MEMORAMA.length}`;
-      if (juego.estado === "jugando") texto(t, Math.round(CX - anchoTexto(t) / 2), 200, "#fff");
-      return;
-    }
+    if (juego.cfg.memorama) { dibujarMemorama(); return; }
     ctx.drawImage(capaChimenea, 0, 0);
     for (let i = 0; i < 18; i++) {                            // fuego
       const fx = 60 + ((i * 37) % 40), alto = 6 + Math.abs(Math.sin(juego.tiempo * 7 + i * 1.3)) * 18;
@@ -2726,9 +2905,18 @@
     1: ["¡Botas llenas!", "Cada bota tiene su regalo y el carbón se quedó fuera."],
     2: ["¡Botas llenas!", "Las cinco botas ya tienen algo adentro."],
     3: ["¡Todo en su lugar!", "Los dulces en las botas de dulce y el juguete en la del juguete."],
-    4: ["¡Memorama completo!", "Encontraste los 6 pares de botas."],
+    4: ["¡Memorama completo!", ""],
     5: ["¡Botas llenas!", "Una cosa en cada bota, sin tirar ninguna."],
     6: ["¡Botas llenas!", "Le atinaste a las botas columpio: un caramelo y un chocolate."],
+    7: ["¡Siete botas llenas!", "Ni una gota de carbón en toda la repisa."],
+    8: ["¡Memorama completo!", ""],
+    9: ["¡Todo en su lugar!", "Cada bota recibió lo que dice su etiqueta."],
+    10: ["¡Botas llenas!", "Tres botas columpio, tres dulzuras distintas."],
+    11: ["¡Botas llenas!", "Cinco botas, una cosa en cada una y ninguna al piso."],
+    12: ["¡Memorama a tiempo!", ""],
+    13: ["¡Botas llenas!", "Las llenaste aunque se fue la luz."],
+    14: ["¡Memorama de tríos completo!", ""],
+    15: ["¡Feliz Navidad!", "Terminaste la gran noche de botas: etiquetas, carbón y peso, todo bajo control."],
   };
   const SIGUIENTE_BOTAS = {
     2: "<span class=\"dato\">5 botas</span>, pero 2 ya están llenas: un regalo en cada bota vacía y nada de carbón",
@@ -2736,6 +2924,15 @@
     4: "<span class=\"dato\">memorama</span> de 12 botas: tócalas y encuentra los pares de juguetes, dulces y adornos",
     5: "una cosa por bota según su etiqueta: si le pones <span class=\"dato\">2 a la misma, se cae</span>",
     6: "<span class=\"dato\">botas columpio</span> que van y vienen: un caramelo en una y un chocolate en la otra",
+    7: "<span class=\"dato\">siete botas</span> chiquitas, 3 ya llenas, y carbón que hay que esquivar",
+    8: "<span class=\"dato\">memorama de 16 botas</span>: 8 pares que encontrar",
+    9: "<span class=\"dato\">5 botas con etiqueta</span> (dulce, juguete y chocolate)... y carbón",
+    10: "<span class=\"dato\">tres botas columpio</span>: un caramelo, un chocolate y un dulce, uno en cada una",
+    11: "<span class=\"dato\">5 botas con etiqueta</span> y una sola cosa por bota: si le pones 2, se cae",
+    12: "<span class=\"dato\">memorama contra reloj</span>: 16 botas en 75 segundos",
+    13: "<span class=\"dato\">se va la luz</span> en la sala: las botas sólo se ven a ratos",
+    14: "<span class=\"dato\">memorama de tríos</span>: hay que encontrar 3 botas iguales",
+    15: "<span class=\"dato\">la gran noche</span>: 7 botas, etiquetas, carbón y una sola cosa por bota",
   };
   const MOTIVOS_BOTAS = {
     carbon: ["¡Carbón en la bota!", "El carbón es para los que se portan mal. Cuando salga, lánzalo <span class=\"dato\">lejos de las botas</span>."],
@@ -2745,14 +2942,13 @@
   function terminarBotas(gano, motivo = "") {
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
-    const n = juego.nivel;
+    const n = juego.nivel, memo = juego.cfg.memorama;
     if (gano) {
       if (n > recordBotas) { recordBotas = n; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordBotas", recordBotas); } catch (_) {} }
-      const dato = juego.cfg.memorama
-        ? `Fallos: <span class="dato">${juego.botas.fallos}</span> de ${juego.cfg.tiros}`
-        : `Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - juego.descartes) * 100))}%</span>`;
+      const dato = memo ? finMemorama(true)
+        : `${TEXTOS_BOTAS[n][1]}<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - juego.descartes) * 100))}%</span>`;
       finTitulo.textContent = TEXTOS_BOTAS[n][0];
-      finTexto.innerHTML = `${TEXTOS_BOTAS[n][1]}<br>${dato}`
+      finTexto.innerHTML = dato
         + (n >= ULTIMA_BOTA ? `<br><br>🎉 ¡Terminaste las Botas Navideñas! <span class="dato">¡Feliz Navidad!</span>` : `<br><br>Botas ${n + 1}: ${SIGUIENTE_BOTAS[n + 1]}.`);
       btnSeguir.textContent = n >= ULTIMA_BOTA ? "Jugar otra vez" : "Siguientes botas";
       btnSeguir.onclick = () => empezarBotas(n >= ULTIMA_BOTA ? 1 : n + 1);
@@ -2760,7 +2956,7 @@
       sonidos.perder();
       const m = MOTIVOS_BOTAS[motivo];
       if (m) { finTitulo.textContent = m[0]; finTexto.innerHTML = m[1] + " ¡Inténtalo otra vez!"; }
-      else if (juego.cfg.memorama) { finTitulo.textContent = "Se acabaron los intentos"; finTexto.innerHTML = `Encontraste <span class="dato">${juego.botas.pares} de ${PARES_MEMORAMA.length}</span> pares. Fíjate bien en lo que sale en cada bota. ¡Inténtalo otra vez!`; }
+      else if (memo) { const [t, x] = finMemorama(false, motivo); finTitulo.textContent = t; finTexto.innerHTML = x; }
       else { finTitulo.textContent = "Se acabaron los lanzamientos"; finTexto.innerHTML = `Llenaste <span class="dato">${botasLlenas()} de ${botasMeta()}</span> botas. ¡Inténtalo otra vez!`; }
       btnSeguir.textContent = "Reintentar";
       btnSeguir.onclick = () => empezarBotas(n);
@@ -2814,7 +3010,7 @@
     rp.innerHTML = "";
     if (pinataDesbloqueada()) {
       tarjeta.classList.remove("bloqueada");
-      estado.innerHTML = `¡Desbloqueada! <span class="dato">${ULTIMA_PINATA} piñatas</span> para romper (o llenar) a palazos.`;
+      estado.innerHTML = `¡Desbloqueada! <span class="dato">${ULTIMA_PINATA} piñatas</span> para romper (o llenar) a palazos, y un memorama.`;
       for (let n = 1; n <= ULTIMA_PINATA; n++) {
         const b = document.createElement("button");
         b.textContent = n; b.disabled = n > pinataMax();
@@ -2832,7 +3028,7 @@
     rc.innerHTML = "";
     if (cenaDesbloqueada()) {
       tCena.classList.remove("bloqueada");
-      eCena.innerHTML = `¡A poner la mesa! <span class="dato">${ULTIMA_CENA} niveles</span>: platillos, chocolate, aguinaldos, pollo, ponche y comensales.`;
+      eCena.innerHTML = `¡A poner la mesa! <span class="dato">${ULTIMA_CENA} niveles</span>: platillos, chocolate, aguinaldos, pollo, ponche, comensales, pedidos y memoramas.`;
       for (let n = 1; n <= ULTIMA_CENA; n++) {
         const b = document.createElement("button");
         b.textContent = n; b.disabled = n > cenaMax();
@@ -2850,7 +3046,7 @@
     rb.innerHTML = "";
     if (botasDesbloqueadas()) {
       tBotas.classList.remove("bloqueada");
-      eBotas.innerHTML = `¡A llenar las botas de la chimenea! <span class="dato">${ULTIMA_BOTA} niveles</span>: regalos, etiquetas, memorama y botas columpio.`;
+      eBotas.innerHTML = `¡A llenar las botas de la chimenea! <span class="dato">${ULTIMA_BOTA} niveles</span>: regalos, etiquetas, botas columpio, apagón y memoramas de pares y tríos.`;
       for (let n = 1; n <= ULTIMA_BOTA; n++) {
         const b = document.createElement("button");
         b.textContent = n; b.disabled = n > botasMax();
@@ -2911,6 +3107,20 @@
          pierde: ["¡Los perritos se comieron el pollo!", (p, m) => `Quedaron <span class="dato">${p} de ${m}</span> piernas en la mesa. Lanza rápido, antes de que salten por ellas.`] },
     5: { gana: ["¡Qué rico ponche!", "La olla quedó llena de fruta, aunque las luces no ayudaron."],
          pierde: ["Al ponche le faltó fruta", (p, m) => `Le pusiste <span class="dato">${p} de ${m}</span> frutas. Aprovecha cuando hay luz.`] },
+    8: { gana: ["¡A comer!", "Seis platillos en la mesa y la basura en su bote."],
+         pierde: ["Se acabó la comida", (p, m) => `Llegaron <span class="dato">${p} de ${m}</span> platillos a la mesa. La basura, al bote; y cuidado con los niños.`] },
+    9: { gana: ["¡Qué rico ponche!", "Seis frutas en la olla, a pesar de los niños corriendo."],
+         pierde: ["Al ponche le faltó fruta", (p, m) => `Le pusiste <span class="dato">${p} de ${m}</span> frutas. Los niños tiran lo que les cae encima.`] },
+    10: { gana: ["¡Memorama de platillos!", ""], pierde: ["", () => ""] },
+    11: { gana: ["¡Pedidos entregados!", "Cada quien recibió justo lo que pidió."],
+          pierde: ["Faltaron pedidos", (p, m) => `Entregaste <span class="dato">${p} de ${m}</span> pedidos. Fíjate en el globito de cada quien.`] },
+    12: { gana: ["¡Todos recibieron aguinaldos!", "Aunque las luces se apagaban, nadie se quedó sin su bolsa."],
+          pierde: ["¡Faltaron aguinaldos!", (p, m) => `Sólo <span class="dato">${p} de ${m}</span> recibieron su bolsa. Aprovecha cuando hay luz.`] },
+    13: { gana: ["¡Pollo para todos!", "Le ganaste a los perritos, al niño y a la bomba."],
+          pierde: ["¡Los perritos se comieron el pollo!", (p, m) => `Quedaron <span class="dato">${p} de ${m}</span> piernas en la mesa.`] },
+    14: { gana: ["¡Memorama a tiempo!", ""], pierde: ["", () => ""] },
+    15: { gana: ["¡Feliz Navidad!", "La gran cena salió perfecta: seis pedidos, nada de basura y la bomba lejos."],
+          pierde: ["Faltaron pedidos", (p, m) => `Entregaste <span class="dato">${p} de ${m}</span> pedidos. Fíjate en el globito de cada quien.`] },
     7: { gana: ["¡Todos están satisfechos!", "Los seis comensales quedaron felices y llenos."],
          pierde: ["Todavía tienen hambre", (p, m) => `Les diste <span class="dato">${p} de ${m}</span> bocados. Son seis: fíjate en la barra de cada quien.`] },
     6: { gana: ["¡Todos están satisfechos!", "Nadie se quedó con hambre en esta cena."],
@@ -2926,13 +3136,26 @@
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
     const textos = TEXTOS_CENA[juego.nivel];
+    if (juego.cfg.memorama) {
+      if (gano) {
+        if (juego.nivel > recordCena) { recordCena = juego.nivel; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordCena", recordCena); } catch (_) {} }
+        finTitulo.textContent = textos.gana[0];
+        finTexto.innerHTML = finMemorama(true) + `<br><br>Cena ${juego.nivel + 1}: ${CENAS[juego.nivel + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`;
+        btnSeguir.textContent = "Siguiente cena"; btnSeguir.onclick = () => empezarCena(juego.nivel + 1);
+      } else {
+        sonidos.perder(); const [t, x] = finMemorama(false, motivo); finTitulo.textContent = t; finTexto.innerHTML = x;
+        btnSeguir.textContent = "Reintentar"; btnSeguir.onclick = () => empezarCena(juego.nivel);
+      }
+      mostrarFin(gano ? 200 : 700); return;
+    }
     if (gano) {
       if (juego.nivel > recordCena) { recordCena = juego.nivel; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordCena", recordCena); } catch (_) {} }
       const malos = (juego.bombaEnTiro && juego.bombaEnTiro <= juego.tirosUsados ? 1 : 0) + (juego.descartes || 0);
       const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - malos) * 100));
       finTitulo.textContent = textos.gana[0];
       finTexto.innerHTML = `${textos.gana[1]}<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span>`
-        + (juego.nivel >= ULTIMA_CENA ? `<br><br>🧦 ¡Terminaste la Cena Navideña y desbloqueaste las <span class="dato">Botas Navideñas</span>!` : `<br><br>Cena ${juego.nivel + 1}: ${CENAS[juego.nivel + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`);
+        + (juego.nivel === CENAS_PARA_BOTAS ? `<br><br>🧦 ¡Desbloqueaste las <span class="dato">Botas Navideñas</span>! (las encuentras en el menú)` : "")
+        + (juego.nivel >= ULTIMA_CENA ? `<br><br>🎉 ¡Terminaste la Cena Navideña!` : `<br><br>Cena ${juego.nivel + 1}: ${CENAS[juego.nivel + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`);
       btnSeguir.textContent = juego.nivel >= ULTIMA_CENA ? "Ir a las botas" : "Siguiente cena";
       btnSeguir.onclick = () => juego.nivel >= ULTIMA_CENA ? empezarBotas(1) : empezarCena(juego.nivel + 1);
     } else {
@@ -2956,6 +3179,11 @@
     8: "es <span class=\"dato\">de la mitad de tamaño</span>, pero se rompe de un golpe",
     9: "¡un <span class=\"dato\">burrito</span>! Aguanta 7 golpes, pero tu palo es el doble de grande",
     10: "hay que <span class=\"dato\">llenarla</span> con un dulce, un juguete y una fruta, sin que le llegue carbón",
+    11: "<span class=\"dato\">se mueve</span> de lado a lado y sube y baja, y salen <span class=\"dato\">2 dinamitas</span>",
+    12: "una <span class=\"dato\">piñata dorada</span>: sólo cuentan los golpes cuando brilla",
+    13: "<span class=\"dato\">chiquita</span>, y se mueve de lado a lado y de arriba abajo. 2 golpes",
+    14: "<span class=\"dato\">memorama de piñatas</span>: tócalas y encuentra qué dulce o juguete esconde cada una",
+    15: "<span class=\"dato\">la gran piñata</span>: llénala mientras se mueve, sin dinamita ni carbón",
   };
   const PERDIDAS_PINATA = {
     ropa: ["¡Tiraste la ropa!", "El palo le pegó a la ropa del tendedero y se cayó al suelo. ¡Ahora a lavarla otra vez!<br>Espera a que la piñata quede <span class=\"dato\">libre</span> de ropa."],
@@ -2968,6 +3196,18 @@
   function terminarPinata(gano, motivo = "") {
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
+    if (juego.cfg.memorama) {
+      if (gano) {
+        if (juego.nivel > recordPinata) { recordPinata = juego.nivel; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordPinata", recordPinata); } catch (_) {} }
+        finTitulo.textContent = "¡Memorama de piñatas!";
+        finTexto.innerHTML = finMemorama(true) + `<br><br>Piñata ${juego.nivel + 1}: ${SIGUIENTE_PINATA[juego.nivel + 1]}.`;
+        btnSeguir.textContent = "Siguiente piñata"; btnSeguir.onclick = () => empezarPinata(juego.nivel + 1);
+      } else {
+        sonidos.perder(); const [t, x] = finMemorama(false, motivo); finTitulo.textContent = t; finTexto.innerHTML = x;
+        btnSeguir.textContent = "Reintentar"; btnSeguir.onclick = () => empezarPinata(juego.nivel);
+      }
+      mostrarFin(gano ? 200 : 700); return;
+    }
     if (gano) {
       if (juego.nivel > recordPinata) { recordPinata = juego.nivel; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordPinata", recordPinata); } catch (_) {} }
       const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - (juego.descartes || 0) - (juego.cfg.dinamitas || 0)) * 100));
@@ -3057,7 +3297,7 @@
   // ------------------------------------------------------------------ Controles
   lienzo.addEventListener("pointerdown", e => {
     e.preventDefault();
-    if (juego.modo === "botas" && juego.cfg.memorama) {
+    if (juego.cfg.memorama) {
       const r = lienzo.getBoundingClientRect();
       tocarMemorama((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
       return;

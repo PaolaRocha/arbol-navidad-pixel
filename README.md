@@ -4,9 +4,9 @@ Juego de navegador en **pixel art** con cuatro modos, elegibles desde el **panel
 
 - **🎄 Árbol de Navidad (15 niveles):** lanza adornos al árbol, haz que se queden atorados en las ramas y, al
   completar los que pide el nivel, la estrella corona el árbol. En los últimos dos niveles se deslizan regalos hasta debajo del árbol.
-- **🪅 Piñata (10 niveles):** se desbloquea al terminar el nivel 13 del árbol. Lánzale palos a la piñata hasta romperla y que lluevan los dulces.
-- **🍽️ Cena Navideña (7 niveles):** se desbloquea al romper las primeras 4 piñatas. Pon la mesa, reparte aguinaldos, prepara el ponche y dales de comer a todos.
-- **🧦 Botas Navideñas (6 niveles):** se desbloquea al terminar la cena. Llena las botas colgadas de la chimenea, juega memorama y atínale a las botas columpio.
+- **🪅 Piñata (15 niveles):** se desbloquea al terminar el nivel 13 del árbol. Lánzale palos a la piñata hasta romperla y que lluevan los dulces.
+- **🍽️ Cena Navideña (15 niveles):** se desbloquea al romper las primeras 4 piñatas. Pon la mesa, reparte aguinaldos, prepara el ponche, entrega pedidos y juega memorama.
+- **🧦 Botas Navideñas (15 niveles):** se desbloquea al terminar la cena 7. Llena las botas colgadas de la chimenea, juega memoramas de pares y tríos y atínale a las botas columpio.
 
 **[▶ Jugar en el navegador](https://paolarocha.github.io/arbol-navidad-pixel/)**
 
@@ -77,7 +77,15 @@ Se desbloquea al completar el nivel 13 del árbol. La piñata cuelga de una cuer
 | 9 | Piñata de **burrito**: hay que pegarle **7 veces**, pero el palo es **el doble de grande** |
 | 10 | Hay que **llenarla** con **1 dulce, 1 juguete y 1 fruta**; también sale **carbón**: si llega a la piñata, pierdes |
 
+| 11 | Se mueve de lado a lado **y** sube y baja, con **2 dinamitas** (4 golpes) |
+| 12 | **Piñata dorada**: sólo cuentan los golpes **cuando brilla** (3 golpes) |
+| 13 | **Chiquita**, se mueve y sube y baja (2 golpes) |
+| 14 | **Memorama de piñatas**: se juega tocando; cada piñata esconde un dulce, juguete o fruta. 6 pares, máximo 9 fallos |
+| 15 | **La gran piñata**: llenarla con dulce, juguete y fruta mientras se mueve, con 2 dinamitas y carbón. Termina con fuegos artificiales |
+
 ![Piñatas 5 a 10: dinamita, nochebuenas, niños, piñata chica, burrito y piñata para llenar](docs/captura_pinatas_5_10.png)
+
+![Piñatas 11 a 15: en movimiento, dorada, chiquita, memorama y la gran piñata](docs/captura_pinatas_11_15.png)
 
 ## Cómo se juega
 
@@ -90,7 +98,8 @@ Se desbloquea al completar el nivel 13 del árbol. La piñata cuelga de una cuer
 - Al completar los adornos del nivel, la estrella baja a la punta. Cada nivel tiene un número limitado de tiros.
 - La **bomba** es negra con una mecha encendida y un aviso parpadeante: lánzala **fuera del árbol** para que explote en la nieve sin hacer daño.
 - El botón **☰ PANEL** (o la tecla **Esc**) vuelve al panel; los niveles se desbloquean conforme los completas.
-- Cuando pierdes, suena la explosión y el fuego del árbol quemado, en todos los modos.
+- Los **memoramas** se juegan tocando las cartas (o con clic); el contador de arriba muestra los intentos que quedan.
+- Cuando pierdes suenan unas campanitas suaves, en todos los modos.
 - **M** activa o silencia el sonido. Tu mejor nivel se guarda en el navegador.
 
 ## Detalles técnicos
@@ -114,6 +123,14 @@ Toda la mesa cuenta como acierto: lo que cae en ella se acomoda solo en un lugar
 | 5 | **Luces intermitentes** y una **olla de ponche** grande al centro: meter **4 frutas** (naranja, manzana, guayaba, caña, tejocote). Si cae dentro algo que no es fruta: **"¡Has arruinado el ponche!"** |
 | 6 | **4 comensales gigantes**, cada uno con su **barra de hambre** (distinta para cada quien): hay que darles de comer **acertándoles** hasta llenar todas las barras. El lanzador va **más lento** |
 | 7 | Igual que la 6, pero con **6 comensales** (dos más), un poco más chicos para que quepan. Terminarla desbloquea las Botas Navideñas |
+| 8 | **6 platillos** con **basura** que va al bote y **niños** que cruzan corriendo |
+| 9 | **6 frutas al ponche** mientras los niños pasan corriendo |
+| 10 | **Memorama de platillos**: 16 campanas plateadas, 8 pares, máximo 12 fallos (se juega tocando) |
+| 11 | **Pedidos**: cada comensal tiene un globito con el platillo que quiere; si le das otro: "¡No pidió eso!" |
+| 12 | **Aguinaldos a oscuras**: luces intermitentes, niños que se llevan las bolsas y una bomba |
+| 13 | **Piernas de pollo** con dos perritos, un niño corriendo y una bomba |
+| 14 | **Memorama contra reloj**: 16 platillos en 80 segundos |
+| 15 | **La gran cena**: 6 comensales con su pedido, basura y una bomba. Termina con fuegos artificiales |
 
 | Cenas 2, 3 y 4 | Cenas 5 y 6, y la basura al bote |
 |---|---|
@@ -121,9 +138,11 @@ Toda la mesa cuenta como acierto: lo que cae en ella se acomoda solo en un lugar
 
 ![Cena 5 con la olla de ponche al doble de tamaño y Cena 7 con seis comensales](docs/captura_cenas_5_7.png)
 
+![Cenas 8 a 15: basura, ponche, memorama, pedidos, aguinaldos a oscuras, perritos, contra reloj y la gran cena](docs/captura_cenas_8_15.png)
+
 ## Botas Navideñas
 
-Se desbloquea al terminar la Cena Navideña. Las botas cuelgan de la repisa de una chimenea con el fuego encendido.
+Se desbloquea al terminar la cena 7. Las botas cuelgan de la repisa de una chimenea con el fuego encendido.
 
 | Botas | Reto |
 |---|---|
@@ -133,10 +152,21 @@ Se desbloquea al terminar la Cena Navideña. Las botas cuelgan de la repisa de u
 | 4 | **Memorama** de 3×4 = 12 botas: se juega **tocando** las botas; cada una muestra un juguete, un dulce o un adorno. Hay que encontrar los 6 pares con máximo 10 fallos |
 | 5 | **3 botas con etiqueta** (1 dulce y 2 chocolates), **una sola cosa por bota**: si le pones una segunda, la bota se cae: **"¡Es mucho peso, la has tirado!"** |
 | 6 | **2 botas columpio** que van y vienen: un **caramelo** en una y un **chocolate** en la otra |
+| 7 | **7 botas** chiquitas, 3 ya llenas, y carbón |
+| 8 | **Memorama de 16 botas** (8 pares, máximo 12 fallos) |
+| 9 | **5 botas con etiqueta** (dulce, juguete y chocolate) y carbón |
+| 10 | **3 botas columpio**: un caramelo, un chocolate y un dulce, uno en cada una |
+| 11 | **5 botas con etiqueta** y una sola cosa por bota (si le pones 2, se cae) |
+| 12 | **Memorama contra reloj**: 16 botas en 75 segundos |
+| 13 | **Se va la luz** en la sala: 4 botas, un regalo en cada una, y carbón |
+| 14 | **Memorama de tríos**: hay que encontrar 3 botas iguales (4 tríos, máximo 10 fallos) |
+| 15 | **La gran noche**: 7 botas (2 llenas), etiquetas, carbón y una sola cosa por bota. Termina con fuegos artificiales |
 
 | Botas 1, 2 y 3 | Botas 4, 5 y 6 |
 |---|---|
 | ![Chimenea con botas, regalos, carbón y etiquetas](docs/captura_botas_1_2_3.png) | ![Memorama de botas, bota caída por el peso y botas columpio](docs/captura_botas_4_5_6.png) |
+
+![Botas 7 a 15: siete botas, memoramas, etiquetas, columpios, apagón y la gran noche](docs/captura_botas_7_15.png)
 
 ## Probar todo sin desbloquear
 
