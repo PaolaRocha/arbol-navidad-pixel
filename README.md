@@ -14,6 +14,8 @@ Juego de navegador en **pixel art** con seis modos, elegibles desde el **panel**
 
 ![Panel con los modos de juego](docs/captura_panel.png)
 
+El **panel** tiene una sección por modo, cada una con su ícono grande en pixel art, su nombre y una **línea del tiempo** en zigzag con los 15 niveles: verde los terminados, dorado el que sigue (parpadea), gris los bloqueados y una estrella en el último. El botón de abajo juega el siguiente nivel.
+
 | Nivel 1: esferas | Nivel 2: caramelos | Nivel 3: ¡la bomba! | Si la atoras… |
 |---|---|---|---|
 | ![Árbol completo con la estrella](docs/captura_estrella.png) | ![Árbol azul nevado con caramelos](docs/captura_caramelos.png) | ![Bomba lista en el lanzador](docs/captura_bomba.png) | ![El árbol quemado convertido en un palito](docs/captura_quemado.png) |
@@ -172,7 +174,7 @@ Se desbloquea al terminar la cena 7. Las botas cuelgan de la repisa de una chime
 
 ## Muñeco de Nieve
 
-Se desbloquea al terminar las botas 7. El muñeco se arma **de abajo hacia arriba**: base, cuerpo, cabeza y después sus accesorios.
+Se desbloquea al terminar las botas 7. Los muñecos son grandes (el doble que en la primera versión) para que sea fácil atinarles. El muñeco se arma **de abajo hacia arriba**: base, cuerpo, cabeza y después sus accesorios.
 Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice cuál es. Cada muñeco tiene su diseño: color de
 **bufanda** y tipo de **sombrero** (de copa, gorro o boina); en los niveles de dos muñecos hay que darle a cada uno el suyo.
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Navidad Pixel: Árbol de Navidad, Piñata y Cena Navideña</title>
-<meta name="description" content="Juego de navegador en pixel art: decora el árbol de Navidad lanzando esferas en 13 niveles y desbloquea el modo Piñata.">
+<title>Navidad Pixel</title>
+<meta name="description" content="Juego navideño de navegador en pixel art: árbol de Navidad, piñata, cena, botas, muñeco de nieve y luces, con 15 niveles cada uno.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23f' d='M7 0h2v2H7z'/%3E%3Cpath fill='%231e7a3a' d='M6 3h4v2H6zM5 5h6v2H5zM4 7h8v2H4zM3 9h10v2H3zM2 11h12v2H2z'/%3E%3Cpath fill='%23e83b3b' d='M5 8h1v1H5zM10 11h1v1h-1z'/%3E%3Cpath fill='%237a4a22' d='M7 13h2v3H7z'/%3E%3C/svg%3E">
 <style>
   :root { --fondo:#0b1030; --borde:#f4f1e8; --rojo:#e83b3b; --verde:#2fa54a; --oro:#ffd23f; }
@@ -41,6 +41,26 @@
                     box-shadow: 0 -3px 0 0 #a3291f inset, 3px 3px 0 0 #000; }
   .rejilla button.hecho { background: var(--verde); box-shadow: 0 -3px 0 0 #1e7a3a inset, 3px 3px 0 0 #000; }
   .rejilla button:disabled { background:#4a4a5a; color:#9a9aaa; box-shadow: 3px 3px 0 0 #000; cursor:not-allowed; }
+  #modos { width:100%; display:flex; flex-direction:column; gap:14px; }
+  .modo { width:100%; background: rgba(0,0,0,.35); border: 3px solid #f4f1e8; box-shadow: 4px 4px 0 #000; padding: 12px 8px 14px;
+          display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .modo.bloqueada { border-color:#6a6a7a; }
+  .modo.bloqueada .icono { filter: grayscale(1) brightness(.6); }
+  .modo .icono { width: 96px; height: 96px; image-rendering: pixelated; image-rendering: crisp-edges; cursor:default;
+                 background: radial-gradient(circle, rgba(255,210,63,.25), transparent 70%); }
+  .modo h2 { font-size: clamp(17px, 4.8vmin, 27px); }
+  .modo p { max-width: 36ch; }
+  .linea { position:relative; width:100%; height:196px; margin-top:4px; }
+  .linea svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .nodo { position:absolute; transform:translate(-50%,-50%); width:40px; height:40px; padding:0; border-radius:50%;
+          font-size:16px; letter-spacing:0; box-shadow: 0 -3px 0 0 #a3291f inset, 3px 3px 0 0 #000; }
+  .nodo.hecho { background: var(--verde); box-shadow: 0 -3px 0 0 #1e7a3a inset, 3px 3px 0 0 #000; }
+  .nodo.actual { background: var(--oro); color:#3a2414; box-shadow: 0 -3px 0 0 #c98a12 inset, 3px 3px 0 0 #000, 0 0 0 4px rgba(255,210,63,.35);
+                 animation: latido 1s steps(2) infinite; }
+  .nodo:disabled { background:#4a4a5a; color:#9a9aaa; box-shadow: 3px 3px 0 0 #000; cursor:not-allowed; }
+  .nodo.final { border-radius: 6px; width:46px; height:46px; }
+  .nodo.final::after { content:"★"; position:absolute; top:-14px; left:50%; transform:translateX(-50%); color: var(--oro); font-size:16px; text-shadow: 2px 2px 0 #000; }
+  @keyframes latido { 50% { transform: translate(-50%,-50%) scale(1.12); } }
   .botones { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
   .secundario { background:#2c3f7a; box-shadow: 0 -4px 0 0 #1d2b60 inset, 4px 0 0 0 #fff, -4px 0 0 0 #fff, 0 4px 0 0 #fff, 0 -4px 0 0 #fff, 4px 4px 0 4px #000; }
   .secundario:hover, .secundario:focus-visible { background:#3f56a0; }
@@ -55,37 +75,7 @@
 
   <div class="capa" id="panel">
     <h1>Navidad<br>Pixel</h1>
-    <div class="tarjeta" id="tarjetaArbol">
-      <h2>🎄 Árbol de Navidad</h2>
-      <p>Lanza esferas, atóralas en las ramas, corona el árbol con la estrella y desliza los regalos. <span class="dato">15 niveles</span>.</p>
-      <div class="rejilla" id="nivelesArbol"></div>
-      <button id="btnJugar">Jugar</button>
-    </div>
-    <div class="tarjeta" id="tarjetaPinata">
-      <h2>🪅 Piñata</h2>
-      <p id="pinataEstado"></p>
-      <div class="rejilla" id="nivelesPinata"></div>
-    </div>
-    <div class="tarjeta" id="tarjetaCena">
-      <h2>🍽️ Cena Navideña</h2>
-      <p id="cenaEstado"></p>
-      <div class="rejilla" id="nivelesCena"></div>
-    </div>
-    <div class="tarjeta" id="tarjetaBotas">
-      <h2>🧦 Botas Navideñas</h2>
-      <p id="botasEstado"></p>
-      <div class="rejilla" id="nivelesBotas"></div>
-    </div>
-    <div class="tarjeta" id="tarjetaMuneco">
-      <h2>⛄ Muñeco de Nieve</h2>
-      <p id="munecoEstado"></p>
-      <div class="rejilla" id="nivelesMuneco"></div>
-    </div>
-    <div class="tarjeta" id="tarjetaLuces">
-      <h2>💡 Luces de Navidad</h2>
-      <p id="lucesEstado"></p>
-      <div class="rejilla" id="nivelesLuces"></div>
-    </div>
+    <div id="modos"></div>
     <p class="ayuda">Haz <span class="dato">clic</span>, toca la pantalla o pulsa <span class="dato">espacio</span> para lanzar. El lanzador va de lado a lado y la barra de fuerza sube y baja: la <span class="dato">mira blanca</span> marca dónde caerá.</p>
   </div>
 
@@ -2171,7 +2161,7 @@
     }
     if (a.tipo === "regalo") { dibujarRegalo(x, y, a.color, escala); return; }
     if (a.tipo === "bitem") { dibujarItem(a.color, x, y, escala); return; }
-    if (a.tipo === "mpieza") { dibujarPieza(a.color, x, y, a.color === "base" ? 0.55 : a.color === "cuerpo" ? 0.7 : 1); return; }
+    if (a.tipo === "mpieza") { dibujarPieza(a.color, x, y, a.color === "base" ? 0.5 : a.color === "cuerpo" ? 0.65 : a.color === "cabeza" ? 0.85 : a.fase ? 1.4 : 1); return; }
     if (a.tipo === "serie" || a.tipo === "led") { dibujarProyectilLuz(a.color, x, y); return; }
     if (a.tipo === "estrella") { if (escala < 0.9) dibujarEstrellaChica(x, y); else dibujarEstrella(x, y); return; }
     if (a.comodin) { dibujarBaston(x, y, escala); return; }
@@ -3011,7 +3001,7 @@
     11: { tiros: 14, munecos: 1, piezas: COMPLETO, apagon: true, titulo: "¡DE NOCHE!", gana: "¡A OSCURAS Y TODO!" },
     12: { tiros: 24, munecos: 2, piezas: COMPLETO, ventisca: 9, titulo: "¡DOS MUÑECOS EN LA VENTISCA!", gana: "¡PAREJA DE NIEVE!" },
     13: { tiros: 28, munecos: 2, piezas: [...BOLAS, "nariz", "sombrero"], reno: true, piedras: 0.2, titulo: "¡RENO Y PIEDRAS!", gana: "¡BIEN DEFENDIDOS!" },
-    14: { tiros: 18, munecos: 3, piezas: [...BOLAS, "nariz"], escala: 0.7, titulo: "¡TRES MUÑEQUITOS!", gana: "¡FAMILIA DE NIEVE!" },
+    14: { tiros: 18, munecos: 3, piezas: [...BOLAS, "nariz"], escala: 1.3, titulo: "¡TRES MUÑEQUITOS!", gana: "¡FAMILIA DE NIEVE!" },
     15: { tiros: 36, munecos: 2, piezas: [...COMPLETO, "botones"], reno: true, ventisca: 8, piedras: 0.12, fuegos: true,
           titulo: "¡EL GRAN MUÑECO!", gana: "¡FELIZ NAVIDAD!" },
   };
@@ -3034,8 +3024,8 @@
     const xs = { 1: [80], 2: [46, 114], 3: [28, 80, 132] }[c.munecos];
     const bufandas = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5), sombreros = [...SOMBREROS].sort(() => Math.random() - 0.5);
     juego.muneco = {
-      lista: xs.map((x, i) => ({ x, s: c.escala || 1, puestas: [], bufanda: bufandas[i], sombrero: sombreros[i % 3], feliz: 0, cae: 0 })),
-      reno: c.reno ? { x: -20, dir: 1, estado: "fuera", t: 3.5, y: 0, vy: 0, paso: 0, zanahoria: false, objetivo: null } : null,
+      lista: xs.map((x, i) => ({ x, s: c.escala || (c.munecos === 2 ? 1.9 : 2), puestas: [], bufanda: bufandas[i], sombrero: sombreros[i % 3], feliz: 0, cae: 0 })),
+      reno: c.reno ? { x: -20, dir: 1, estado: "fuera", t: 3.5, y: 0, vy: 0, paso: 0, zanahoria: false, objetivo: null, robos: 0 } : null,   // roba 2 zanahorias como máximo
       tVento: 0, perdida: "", tFin: 0,
     };
     juego.proximo = { color: elegirPieza(), bomba: false, comodin: false };
@@ -3068,11 +3058,11 @@
       case "base": return { x: m.x, y: base, r: 16 * s };
       case "cuerpo": return { x: m.x, y: cuerpo, r: 12 * s };
       case "cabeza": return { x: m.x, y: cabeza, r: 9 * s };
-      case "nariz": return { x: m.x + 4 * s, y: cabeza + 1, r: 4 };
-      case "sombrero": return { x: m.x, y: cabeza - 12 * s, r: 5 };
-      case "bufanda": return { x: m.x, y: cabeza + 8 * s, r: 5 };
-      case "botones": return { x: m.x, y: cuerpo, r: 5 };
-      case "brazos": return { x: m.x, y: cuerpo - 3 * s, r: 6 };
+      case "nariz": return { x: m.x + 4 * s, y: cabeza + 1, r: 4 * s };
+      case "sombrero": return { x: m.x, y: cabeza - 12 * s, r: 6 * s };
+      case "bufanda": return { x: m.x, y: cabeza + 8 * s, r: 6 * s };
+      case "botones": return { x: m.x, y: cuerpo, r: 6 * s };
+      case "brazos": return { x: m.x, y: cuerpo - 3 * s, r: 7 * s };
     }
   }
   const tolerancia = (m, p) => Math.max(6, posPieza(m, p).r * 0.75);
@@ -3134,17 +3124,20 @@
     const r = mu.reno;
     if (r) {
       r.paso += dt;
-      if (r.estado === "fuera") { r.t -= dt; if (r.t <= 0 && juego.estado === "jugando") { r.estado = "camina"; r.x = r.dir > 0 ? -16 : W + 16; } }
+      if (r.estado === "fuera") { r.t -= dt; if (r.t <= 0 && juego.estado === "jugando" && r.robos < 2) { r.estado = "camina"; r.x = r.dir > 0 ? -16 : W + 16; } }
       else if (r.estado === "camina") {
         r.x += r.dir * 28 * dt;
         const m = mu.lista.find(m => m.puestas.includes("nariz") && !munecoCompleto(m) && Math.abs(r.x - m.x) < 2);   // ya terminado, no se deja
-        if (m && juego.estado === "jugando") { r.estado = "salta"; r.vy = -175; r.objetivo = m; tono(500, 0.08, "triangle", 0.05); }
+        if (m && juego.estado === "jugando") {
+          r.alto = Math.max(20, SUELO - 12 - posPieza(m, "nariz").y);          // qué tan alto tiene que brincar
+          r.estado = "salta"; r.vy = -Math.sqrt(2 * 420 * (r.alto + 4)); r.objetivo = m; tono(500, 0.08, "triangle", 0.05);
+        }
         if ((r.dir > 0 && r.x > W + 18) || (r.dir < 0 && r.x < -18)) { r.estado = "fuera"; r.dir *= -1; r.t = azar(3, 5.5); }
       } else if (r.estado === "salta") {
         r.vy += 420 * dt; r.y += r.vy * dt;
         const m = r.objetivo;
-        if (!r.zanahoria && r.y < -30 && m.puestas.includes("nariz")) {
-          m.puestas = m.puestas.filter(p => p !== "nariz"); r.zanahoria = true;
+        if (!r.zanahoria && r.y < -(r.alto - 4) && m.puestas.includes("nariz")) {
+          m.puestas = m.puestas.filter(p => p !== "nariz"); r.zanahoria = true; r.robos++;
           mensaje("¡SE LLEVÓ LA ZANAHORIA!", CX, 50, "#ffb3a8", 1.4); tono(700, 0.1, "square", 0.05); tono(900, 0.12, "square", 0.05, 0.1);
           if (juego.proximo.color !== "piedra") prepararSiguiente();
         }
@@ -3181,29 +3174,28 @@
   function dibujarPieza(k, x, y, s = 1) {
     const [tipo, variante] = k.split(":");
     x = Math.round(x); y = Math.round(y);
+    const E = Math.max(1, Math.round(s)), q = (c, dx, dy, w = 1, h = 1) => px(c, x + dx * E, y + dy * E, w * E, h * E);
     switch (tipo) {
       case "base": dibujarBola(x, y, 16 * s); break;
       case "cuerpo": dibujarBola(x, y, 12 * s); break;
       case "cabeza": dibujarBola(x, y, 9 * s); break;
-      case "nariz": px("#e8701a", x - 3, y - 1, 5, 2); px("#ff9a3c", x - 3, y - 1, 3, 1); px("#e8701a", x + 2, y, 2, 1); px("#2fa54a", x - 4, y - 2, 1, 2); break;
-      case "botones": for (let i = -1; i <= 1; i++) px("#1a1a20", x - 1, y + i * Math.round(5 * s) - 1, 2, 2); break;
+      case "nariz": q("#e8701a", -3, -1, 5, 2); q("#ff9a3c", -3, -1, 3, 1); q("#e8701a", 2, 0, 2, 1); q("#2fa54a", -4, -2, 1, 2); break;
+      case "botones": for (let i = -1; i <= 1; i++) q("#1a1a20", -1, i * 5 - 1, 2, 2); break;
       case "brazos": {
-        const a = Math.round(11 * s);
-        for (let i = 0; i < 8; i++) { px("#6a4220", x - a - i, y - (i >> 1), 1, 1); px("#6a4220", x + a + i, y - (i >> 1), 1, 1); }
-        px("#6a4220", x - a - 6, y - 5, 1, 2); px("#6a4220", x + a + 6, y - 5, 1, 2); break;
+        for (let i = 0; i < 8; i++) { q("#6a4220", -11 - i, -(i >> 1)); q("#6a4220", 11 + i, -(i >> 1)); }
+        q("#6a4220", -17, -5, 1, 2); q("#6a4220", 17, -5, 1, 2); break;
       }
-      case "piedra": px("#4a4a58", x - 4, y - 3, 8, 6); px("#6a6a78", x - 3, y - 3, 4, 2); px("#2a2a34", x + 1, y + 1, 3, 2); px("#4a4a58", x - 3, y + 3, 6, 1); break;
+      case "piedra": q("#4a4a58", -4, -3, 8, 6); q("#6a6a78", -3, -3, 4, 2); q("#2a2a34", 1, 1, 3, 2); q("#4a4a58", -3, 3, 6, 1); break;
       case "bufanda": {
         const [c1, c2] = COLORES_BUFANDA[+variante];
-        const w = Math.round(9 * s) + 2;
-        px(c1, x - w, y - 2, w * 2, 4); for (let i = -w; i < w; i += 4) px(c2, x + i, y - 2, 1, 4);
-        px(c1, x + 2, y + 2, 4, 7); px(c2, x + 2, y + 5, 4, 1); px(c1, x + 2, y + 9, 1, 1); px(c1, x + 5, y + 9, 1, 1); break;
+        q(c1, -11, -2, 22, 4); for (let i = -11; i < 11; i += 4) q(c2, i, -2, 1, 4);
+        q(c1, 2, 2, 4, 7); q(c2, 2, 5, 4, 1); q(c1, 2, 9); q(c1, 5, 9); break;
       }
       case "sombrero":
-        if (variante === "copa") { px("#1a1a20", x - 9, y + 3, 18, 2); px("#1a1a20", x - 6, y - 7, 12, 10); px("#e83b3b", x - 6, y, 12, 2); px("#3a3a44", x - 5, y - 7, 2, 7); }
-        else if (variante === "gorro") { px("#e83b3b", x - 7, y - 1, 14, 4); px("#e83b3b", x - 5, y - 5, 10, 4); px("#e83b3b", x - 2, y - 8, 6, 3); px("#e83b3b", x + 3, y - 9, 3, 3);
-          px("#ffffff", x - 8, y + 2, 16, 3); px("#ffffff", x + 5, y - 11, 3, 3); }
-        else { px("#2fa54a", x - 8, y + 1, 16, 3); px("#2fa54a", x - 6, y - 2, 12, 3); px("#1e7a3a", x - 6, y + 3, 12, 1); px("#1e7a3a", x, y - 4, 2, 2); }
+        if (variante === "copa") { q("#1a1a20", -9, 3, 18, 2); q("#1a1a20", -6, -7, 12, 10); q("#e83b3b", -6, 0, 12, 2); q("#3a3a44", -5, -7, 2, 7); }
+        else if (variante === "gorro") { q("#e83b3b", -7, -1, 14, 4); q("#e83b3b", -5, -5, 10, 4); q("#e83b3b", -2, -8, 6, 3); q("#e83b3b", 3, -9, 3, 3);
+          q("#ffffff", -8, 2, 16, 3); q("#ffffff", 5, -11, 3, 3); }
+        else { q("#2fa54a", -8, 1, 16, 3); q("#2fa54a", -6, -2, 12, 3); q("#1e7a3a", -6, 3, 12, 1); q("#1e7a3a", 0, -4, 2, 2); }
         break;
     }
   }
@@ -3220,9 +3212,10 @@
       const q = posPieza(m, p);
       dibujarPieza(clavePieza(m, p), q.x, q.y, s);
       if (p === "cabeza") {                                  // cara
-        px("#1a1a20", q.x - Math.round(3 * s), q.y - Math.round(3 * s), 2, 2); px("#1a1a20", q.x + Math.round(2 * s), q.y - Math.round(3 * s), 2, 2);
+        const E = Math.max(1, Math.round(s));
+        px("#1a1a20", q.x - Math.round(3 * s), q.y - Math.round(3 * s), 2 * E, 2 * E); px("#1a1a20", q.x + Math.round(2 * s), q.y - Math.round(3 * s), 2 * E, 2 * E);
         const sonrie = munecoCompleto(m) || juego.estado === "estrella";
-        for (let i = -2; i <= 2; i++) px("#1a1a20", q.x + i * 2 - 1, q.y + Math.round(4 * s) - (sonrie && Math.abs(i) === 2 ? 1 : 0), 1, 1);
+        for (let i = -2; i <= 2; i++) px("#1a1a20", q.x + (i * 2 - 1) * E, q.y + Math.round(4 * s) - (sonrie && Math.abs(i) === 2 ? E : 0), E, E);
       }
     }
     // Guía: la siguiente pieza, transparente y parpadeando
@@ -3654,96 +3647,124 @@
 
   function ocultarCapas() { capaPanel.hidden = true; capaFin.hidden = true; btnMenu.hidden = false; }
 
+  // ---- Íconos grandes de cada modo (pixel art de 32x32)
+  function crearIcono(dibujo) {
+    const c = document.createElement("canvas"); c.width = 32; c.height = 32;
+    const g = c.getContext("2d"), q = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    dibujo(q); return c.toDataURL();
+  }
+  const disco = (q, col, cx, cy, r, sombra) => { for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); q(col, cx - w, cy + y, w * 2 + 1, 1); if (sombra) q(sombra, cx + w - 1, cy + y, 1, 1); } };
+  const ICONOS = {
+    Arbol: () => crearIcono(q => {
+      q("#ffd23f", 15, 1, 2, 4); q("#ffd23f", 13, 3, 6, 1);
+      [[6, 5, 4], [10, 8, 8], [14, 11, 12], [18, 13, 14]].forEach(([y, h, w]) => { for (let i = 0; i < h; i++) { const a = Math.round(w * i / h) + 2; q(i % 3 ? "#2fa54a" : "#1e7a3a", 16 - a, y + i, a * 2, 1); } });
+      q("#7a4a22", 14, 27, 4, 4);
+      [[12, 12, "#e83b3b"], [19, 16, "#3fa0ff"], [10, 21, "#ffd23f"], [20, 24, "#b05cff"], [15, 19, "#ff7ad1"]].forEach(([x, y, c]) => q(c, x, y, 2, 2));
+    }),
+    Pinata: () => crearIcono(q => {
+      q("#c98a42", 16, 0, 1, 7);
+      const cols = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a", "#ff9a3c", "#b05cff", "#ff5a5a"];
+      for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + k * Math.PI * 2 / 7; for (let r = 6; r < 13; r++) q(cols[k], Math.round(15 + Math.cos(a) * r), Math.round(18 + Math.sin(a) * r), r < 10 ? 3 : 2, r < 10 ? 3 : 2); }
+      disco(q, "#ff3fa4", 16, 18, 7); q("#ffd23f", 10, 15, 13, 2); q("#3fd2ff", 10, 20, 13, 2);
+    }),
+    Cena: () => crearIcono(q => {
+      disco(q, "#c0c8d8", 16, 22, 14); disco(q, "#ffffff", 16, 21, 13);
+      for (let y = 0; y < 10; y++) { const w = Math.round(Math.sqrt(1 - ((9 - y) / 10) ** 2) * 10); q(y < 3 ? "#e8a050" : "#a0522d", 16 - w, 10 + y, w * 2, 1); }
+      q("#c98a42", 9, 12, 4, 2); q("#f4f1e8", 5, 13, 3, 3); q("#f4f1e8", 24, 13, 3, 3); q("#2fa54a", 7, 21, 4, 2); q("#e83b3b", 21, 21, 4, 2);
+    }),
+    Botas: () => crearIcono(q => {
+      q("#c98a42", 14, 1, 4, 2);
+      q("#f4f1e8", 6, 3, 16, 6); for (let x = 7; x < 21; x += 3) q("#ffffff", x, 4 + (x % 2));
+      q("#c8323a", 7, 9, 14, 13); q("#8a1f26", 19, 9, 2, 13);
+      q("#c8323a", 7, 21, 22, 7); q("#8a1f26", 7, 27, 22, 2); q("#c8323a", 27, 22, 2, 4);
+      q("#ffd23f", 11, 13, 6, 5); q("#e83b3b", 13, 13, 2, 5);
+    }),
+    Muneco: () => crearIcono(q => {
+      disco(q, "#e4ecf8", 16, 24, 7, "#9fb0cc"); disco(q, "#ffffff", 16, 14, 5, "#9fb0cc"); disco(q, "#ffffff", 16, 7, 4, "#9fb0cc");
+      q("#1a1a20", 10, 2, 12, 1); q("#1a1a20", 12, -1, 8, 3); q("#e83b3b", 12, 1, 8, 1);
+      q("#1a1a20", 14, 6, 1, 1); q("#1a1a20", 17, 6, 1, 1); q("#e8701a", 16, 8, 4, 1);
+      q("#e83b3b", 10, 11, 12, 2); q("#e83b3b", 18, 13, 2, 4); q("#1a1a20", 16, 14, 1, 1); q("#1a1a20", 16, 17, 1, 1);
+      q("#6a4220", 4, 12, 6, 1); q("#6a4220", 22, 12, 6, 1);
+    }),
+    Luces: () => crearIcono(q => {
+      for (let y = 4; y < 16; y++) { const w = y - 2; q("#7a2a2a", 16 - w, y, w * 2, 1); }
+      q("#c8b48a", 4, 16, 24, 14); q("#5a3416", 14, 22, 5, 8); q("#ffd27a", 7, 19, 5, 4); q("#ffd27a", 21, 19, 5, 4);
+      const cols = ["#ff4a4a", "#4dff6a", "#4ab8ff", "#ffe14d", "#ff7ad1"];
+      for (let i = 0; i < 7; i++) { q(cols[i % 5], 3 + i * 2, 15 - i * 1.6 | 0, 2, 2); q(cols[(i + 2) % 5], 28 - i * 2, 15 - i * 1.6 | 0, 2, 2); }
+      for (let i = 0; i < 6; i++) q(cols[(i + 1) % 5], 5 + i * 4, 17 + (i % 2), 2, 2);
+    }),
+  };
+  const sinEtiquetas = t => String(t || "").replace(/<[^>]+>/g, "").replace(/[¡!]/g, "");
+
   function construirPanel() {
-    const rejilla = document.getElementById("nivelesArbol");
-    rejilla.innerHTML = "";
-    for (let n = 1; n <= ULTIMO_NIVEL; n++) {
-      const b = document.createElement("button");
-      b.textContent = n;
-      b.disabled = n > nivelMaxArbol();
-      if (n <= record) b.classList.add("hecho");
-      b.title = b.disabled ? "Completa el nivel anterior para desbloquearlo" : `Nivel ${n}`;
-      b.setAttribute("aria-label", b.disabled ? `Nivel ${n}, bloqueado` : `Jugar nivel ${n}`);
-      b.addEventListener("click", e => { e.stopPropagation(); empezarNivel(n); });
-      rejilla.appendChild(b);
-    }
-    document.getElementById("btnJugar").textContent = record >= ULTIMO_NIVEL ? "Jugar desde el nivel 1" : `Jugar nivel ${nivelMaxArbol()}`;
-    const tarjeta = document.getElementById("tarjetaPinata"), estado = document.getElementById("pinataEstado");
-    const rp = document.getElementById("nivelesPinata");
-    rp.innerHTML = "";
-    if (pinataDesbloqueada()) {
-      tarjeta.classList.remove("bloqueada");
-      estado.innerHTML = `¡Desbloqueada! <span class="dato">${ULTIMA_PINATA} piñatas</span> para romper (o llenar) a palazos, y un memorama.`;
-      for (let n = 1; n <= ULTIMA_PINATA; n++) {
-        const b = document.createElement("button");
-        b.textContent = n; b.disabled = n > pinataMax();
-        if (n <= recordPinata) b.classList.add("hecho");
-        b.setAttribute("aria-label", b.disabled ? `Piñata ${n}, bloqueada` : `Jugar piñata ${n}`);
-        b.addEventListener("click", e => { e.stopPropagation(); empezarPinata(n); });
-        rp.appendChild(b);
+    const modos = [
+      { id: "Arbol", nombre: "Árbol de Navidad", abierta: true, ultimo: ULTIMO_NIVEL, max: nivelMaxArbol(), rec: record, empezar: empezarNivel,
+        texto: `Lanza esferas, atóralas en las ramas, corona el árbol con la estrella y desliza los regalos.`, cosa: "Nivel",
+        titulo: n => sinEtiquetas(describirNivel(n)).replace(/^Nivel \d+: /, "") },
+      { id: "Pinata", nombre: "Piñata", abierta: pinataDesbloqueada(), ultimo: ULTIMA_PINATA, max: pinataMax(), rec: recordPinata, empezar: empezarPinata,
+        texto: `Rómpela (o llénala) a palazos, y un memorama de piñatas.`, cerrada: `Se desbloquea al completar el <span class="dato">nivel ${ARBOL_PARA_PINATA}</span> del árbol.`,
+        cosa: "Piñata", titulo: n => n === 1 ? "5 golpes y se rompe" : sinEtiquetas(SIGUIENTE_PINATA[n]) },
+      { id: "Cena", nombre: "Cena Navideña", abierta: cenaDesbloqueada(), ultimo: ULTIMA_CENA, max: cenaMax(), rec: recordCena, empezar: empezarCena,
+        texto: `Platillos, chocolate, aguinaldos, pollo, ponche, comensales, pedidos y memoramas.`, cerrada: `Se desbloquea al romper las primeras <span class="dato">${PINATAS_PARA_CENA} piñatas</span>.`,
+        cosa: "Cena", titulo: n => sinEtiquetas(CENAS[n].titulo) },
+      { id: "Botas", nombre: "Botas Navideñas", abierta: botasDesbloqueadas(), ultimo: ULTIMA_BOTA, max: botasMax(), rec: recordBotas, empezar: empezarBotas,
+        texto: `Llena las botas de la chimenea: etiquetas, columpios, apagón y memoramas de pares y tríos.`, cerrada: `Se desbloquea al terminar la <span class="dato">cena ${CENAS_PARA_BOTAS}</span>.`,
+        cosa: "Botas", titulo: n => sinEtiquetas(BOTAS[n].titulo) },
+      { id: "Muneco", nombre: "Muñeco de Nieve", abierta: munecoDesbloqueado(), ultimo: ULTIMO_MUNECO, max: munecoMax(), rec: recordMuneco, empezar: empezarMuneco,
+        texto: `Ármalo de abajo hacia arriba: sombreros, bufandas, un reno que roba zanahorias y ventiscas.`, cerrada: `Se desbloquea al terminar las <span class="dato">botas ${BOTAS_PARA_MUNECO}</span>.`,
+        cosa: "Muñeco", titulo: n => sinEtiquetas(MUNECOS[n].titulo) },
+      { id: "Luces", nombre: "Luces de Navidad", abierta: lucesDesbloqueadas(), ultimo: ULTIMA_LUZ, max: lucesMax(), rec: recordLuces, empezar: empezarLuces,
+        texto: `Ilumina la casa: series, focos LED, colores, lluvia, viento y focos fundidos.`, cerrada: `Se desbloquea al terminar el <span class="dato">muñeco ${MUNECOS_PARA_LUCES}</span>.`,
+        cosa: "Luces", titulo: n => sinEtiquetas(LUCES[n].titulo) },
+    ];
+    const cont = document.getElementById("modos");
+    cont.innerHTML = "";
+    for (const m of modos) {
+      const t = document.createElement("section");
+      t.className = "modo" + (m.abierta ? "" : " bloqueada"); t.id = "tarjeta" + m.id;
+      const img = document.createElement("img"); img.className = "icono"; img.alt = ""; img.src = ICONOS[m.id]();
+      const h = document.createElement("h2"); h.textContent = m.nombre;
+      const p = document.createElement("p");
+      p.innerHTML = m.abierta ? `${m.texto} <span class="dato">${m.ultimo} niveles</span>.` : `🔒 ${m.cerrada}`;
+      t.append(img, h, p);
+      if (m.abierta) {
+        t.appendChild(lineaDelTiempo(m));
+        const jugar = document.createElement("button");
+        const sigue = m.rec >= m.ultimo ? 1 : Math.min(m.ultimo, m.rec + 1);
+        jugar.textContent = m.rec >= m.ultimo ? "Jugar desde el 1" : `Jugar ${m.cosa.toLowerCase()} ${sigue}`;
+        if (m.id === "Arbol") jugar.id = "btnJugar";
+        jugar.addEventListener("click", e => { e.stopPropagation(); m.empezar(sigue); });
+        t.appendChild(jugar);
       }
-    } else {
-      tarjeta.classList.add("bloqueada");
-      estado.innerHTML = `🔒 Se desbloquea al completar el <span class="dato">nivel ${ARBOL_PARA_PINATA}</span> del árbol.`;
+      cont.appendChild(t);
     }
-    const tCena = document.getElementById("tarjetaCena"), eCena = document.getElementById("cenaEstado");
-    const rc = document.getElementById("nivelesCena");
-    rc.innerHTML = "";
-    if (cenaDesbloqueada()) {
-      tCena.classList.remove("bloqueada");
-      eCena.innerHTML = `¡A poner la mesa! <span class="dato">${ULTIMA_CENA} niveles</span>: platillos, chocolate, aguinaldos, pollo, ponche, comensales, pedidos y memoramas.`;
-      for (let n = 1; n <= ULTIMA_CENA; n++) {
-        const b = document.createElement("button");
-        b.textContent = n; b.disabled = n > cenaMax();
-        if (n <= recordCena) b.classList.add("hecho");
-        b.setAttribute("aria-label", b.disabled ? `Cena ${n}, bloqueada` : `Jugar cena ${n}`);
-        b.addEventListener("click", e => { e.stopPropagation(); empezarCena(n); });
-        rc.appendChild(b);
-      }
-    } else {
-      tCena.classList.add("bloqueada");
-      eCena.innerHTML = `🔒 Se desbloquea al romper las primeras <span class="dato">${PINATAS_PARA_CENA} piñatas</span>.`;
-    }
-    const tBotas = document.getElementById("tarjetaBotas"), eBotas = document.getElementById("botasEstado");
-    const rb = document.getElementById("nivelesBotas");
-    rb.innerHTML = "";
-    if (botasDesbloqueadas()) {
-      tBotas.classList.remove("bloqueada");
-      eBotas.innerHTML = `¡A llenar las botas de la chimenea! <span class="dato">${ULTIMA_BOTA} niveles</span>: regalos, etiquetas, botas columpio, apagón y memoramas de pares y tríos.`;
-      for (let n = 1; n <= ULTIMA_BOTA; n++) {
-        const b = document.createElement("button");
-        b.textContent = n; b.disabled = n > botasMax();
-        if (n <= recordBotas) b.classList.add("hecho");
-        b.setAttribute("aria-label", b.disabled ? `Botas ${n}, bloqueado` : `Jugar botas ${n}`);
-        b.addEventListener("click", e => { e.stopPropagation(); empezarBotas(n); });
-        rb.appendChild(b);
-      }
-    } else {
-      tBotas.classList.add("bloqueada");
-      eBotas.innerHTML = `🔒 Se desbloquea al terminar las <span class="dato">${CENAS_PARA_BOTAS} cenas</span>.`;
-    }
-    tarjetaModo("Muneco", munecoDesbloqueado(), ULTIMO_MUNECO, munecoMax(), recordMuneco, empezarMuneco,
-      `¡A armar muñecos de nieve! <span class="dato">${ULTIMO_MUNECO} niveles</span>: dos y tres muñecos, sombreros y bufandas, un reno que roba zanahorias y ventiscas.`,
-      `🔒 Se desbloquea al terminar las <span class="dato">botas ${BOTAS_PARA_MUNECO}</span>.`, "Muñeco");
-    tarjetaModo("Luces", lucesDesbloqueadas(), ULTIMA_LUZ, lucesMax(), recordLuces, empezarLuces,
-      `¡A iluminar la casa! <span class="dato">${ULTIMA_LUZ} niveles</span>: series, focos LED, colores, lluvia, viento y focos fundidos.`,
-      `🔒 Se desbloquea al terminar el <span class="dato">muñeco ${MUNECOS_PARA_LUCES}</span>.`, "Luces");
   }
 
-  function tarjetaModo(id, abierta, ultimo, max, rec, empezar, textoAbierta, textoCerrada, nombre) {
-    const t = document.getElementById("tarjeta" + id), e = document.getElementById(id.toLowerCase() + "Estado"), r = document.getElementById("niveles" + id);
-    r.innerHTML = "";
-    t.classList.toggle("bloqueada", !abierta);
-    e.innerHTML = abierta ? textoAbierta : textoCerrada;
-    if (!abierta) return;
-    for (let n = 1; n <= ultimo; n++) {
-      const b = document.createElement("button");
-      b.textContent = n; b.disabled = n > max;
-      if (n <= rec) b.classList.add("hecho");
-      b.setAttribute("aria-label", b.disabled ? `${nombre} ${n}, bloqueado` : `Jugar ${nombre.toLowerCase()} ${n}`);
-      b.addEventListener("click", ev => { ev.stopPropagation(); empezar(n); });
-      r.appendChild(b);
+  // Línea del tiempo en zigzag: 5 niveles por fila (1→5, 10←6, 11→15)
+  function lineaDelTiempo(m) {
+    const caja = document.createElement("div"); caja.className = "linea";
+    const pos = n => { const i = n - 1, fila = (i / 5) | 0, col = fila % 2 ? 4 - (i % 5) : i % 5; return { x: 10 + col * 20, y: 34 + fila * 64 }; };
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    for (let n = 1; n < m.ultimo; n++) {
+      const a = pos(n), b = pos(n + 1), hecho = n <= m.rec;
+      const l = document.createElementNS(ns, "line");
+      l.setAttribute("x1", a.x + "%"); l.setAttribute("y1", a.y); l.setAttribute("x2", b.x + "%"); l.setAttribute("y2", b.y);
+      l.setAttribute("stroke", hecho ? "#2fa54a" : "#5a5a6a"); l.setAttribute("stroke-width", "6");
+      if (!hecho) l.setAttribute("stroke-dasharray", "6 6");
+      svg.appendChild(l);
     }
+    caja.appendChild(svg);
+    for (let n = 1; n <= m.ultimo; n++) {
+      const b = document.createElement("button"), q = pos(n);
+      b.className = "nodo" + (n <= m.rec ? " hecho" : n === Math.min(m.ultimo, m.rec + 1) ? " actual" : "") + (n === m.ultimo ? " final" : "");
+      b.style.left = q.x + "%"; b.style.top = q.y + "px";
+      b.textContent = n; b.disabled = n > m.max;
+      b.title = `${m.cosa} ${n}: ${m.titulo(n)}`;
+      b.setAttribute("aria-label", b.disabled ? `${m.cosa} ${n}, bloqueado` : `Jugar ${m.cosa.toLowerCase()} ${n}: ${m.titulo(n)}`);
+      b.addEventListener("click", e => { e.stopPropagation(); m.empezar(n); });
+      caja.appendChild(b);
+    }
+    return caja;
   }
 
   function mostrarPanel() {
@@ -3754,7 +3775,6 @@
     capaFin.hidden = true; capaPanel.hidden = false; btnMenu.hidden = true;
     capaPanel.scrollTop = 0;
   }
-  construirPanel();
 
   btnMenu.addEventListener("click", e => { e.stopPropagation(); mostrarPanel(); });
   document.getElementById("btnPanel").addEventListener("click", e => { e.stopPropagation(); mostrarPanel(); });
@@ -3977,9 +3997,7 @@
     mostrarFin(gano ? 200 : 700);
   }
 
-  document.getElementById("btnJugar").addEventListener("click", e => {
-    e.stopPropagation(); empezarNivel(record >= ULTIMO_NIVEL ? 1 : nivelMaxArbol());
-  });
+
 
   // ------------------------------------------------------------------ Controles
   lienzo.addEventListener("pointerdown", e => {
@@ -4008,6 +4026,8 @@
     requestAnimationFrame(cuadro);
   }
   requestAnimationFrame(cuadro);
+
+  construirPanel();                     // al final: así ya existen todos los textos de los niveles
 
   // Acceso para pruebas automáticas (no afecta el juego normal)
   window.__arbol = { estadoMira, juego, lanzar, enArbol, empezarNivel, empezarPinata, empezarCena, empezarBotas, empezarMuneco, empezarLuces, tocarMemorama, nivelConfig, posPinata, mostrarPanel, MESA, PUNTA, Y_LANZADOR, yDeslizar };
