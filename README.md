@@ -1,9 +1,14 @@
-# 🎄 Árbol de Navidad Pixel
+# 🎄 Navidad Pixel: Árbol de Navidad + 🪅 Piñata
 
-Juego de navegador en **pixel art**: lanza adornos al árbol de Navidad, haz que se queden atorados en
-las ramas y, al completar los que pide el nivel, la estrella corona el árbol. Pero cuidado con las bombas.
+Juego de navegador en **pixel art** con dos modos, elegibles desde el **panel** inicial:
+
+- **🎄 Árbol de Navidad (13 niveles):** lanza adornos al árbol, haz que se queden atorados en las ramas y, al
+  completar los que pide el nivel, la estrella corona el árbol. Cada nivel trae un reto distinto.
+- **🪅 Piñata (4 niveles):** se desbloquea al terminar el árbol. Lánzale palos a la piñata hasta romperla y que lluevan los dulces.
 
 **[▶ Jugar en el navegador](https://paolarocha.github.io/arbol-navidad-pixel/)**
+
+![Panel con los dos modos de juego](docs/captura_panel.png)
 
 | Nivel 1: esferas | Nivel 2: caramelos | Nivel 3: ¡la bomba! | Si la atoras… |
 |---|---|---|---|
@@ -16,6 +21,14 @@ las ramas y, al completar los que pide el nivel, la estrella corona el árbol. P
 | Nivel 8: el comodín | Nivel 9: el gatito | Nivel 10: gigantes por piso |
 |---|---|---|
 | ![Bastón de caramelo comodín listo para lanzarse](docs/captura_comodin.png) | ![Gatito dando un zarpazo a una esfera](docs/captura_gatito.png) | ![Una esfera gigante en cada piso](docs/captura_pisos.png) |
+
+| Nivel 11: espejo | Nivel 12: árbol giratorio | Nivel 13: ¡Noche Buena! |
+|---|---|---|
+| ![Árbol morado del nivel espejo](docs/captura_espejo.png) | ![Árbol rojo que gira con sus esferas](docs/captura_giratorio.png) | ![Árbol dorado con fuegos artificiales y Feliz Navidad](docs/captura_noche_buena.png) |
+
+| Piñata | ¡Se rompió! |
+|---|---|
+| ![Piñata de picos colgando bajo el papel picado](docs/captura_pinata.png) | ![Lluvia de dulces y confeti](docs/captura_pinata_rota.png) |
 
 ## Niveles
 
@@ -33,7 +46,20 @@ Cada nivel tiene un árbol de **otro color**.
 | 8 | Atorar **9 mini esferas** | Turquesa | Una vez sale un **bastón de caramelo comodín**: si se atora, el nivel se completa de golpe |
 | 9 | Juntar **4 esferas** | Rosa | Un **gatito** se pasea por las ramas y tira las esferas de un zarpazo; si le lanzas una encima, la avienta |
 | 10 | **Una esfera gigante por piso** (4) | Verde | Cada piso tiene su color (su guirnalda y el indicador a la izquierda lo muestran); una gigante en otro piso o entre dos pisos se cae |
-| 11 en adelante | Atorar **10** adornos | Va rotando de color | Más rápido, con **viento** y una bomba en cada nivel |
+| 11 | Atorar **6 esferas** | Morado | **Árbol espejo**: todo va al revés (si el lanzador está a la derecha, la esfera cae a la izquierda) y no hay mira |
+| 12 | Atorar **8 esferas** | Rojo | **Árbol giratorio**: las esferas (y las luces) dan la vuelta y se esconden por detrás; dos esferas no pueden quedar en el mismo lugar alrededor del tronco |
+| 13 | Atorar **8 esferas** | Dorado | **¡Noche Buena!** Todo junto: apagón, gatito, comodín y una bomba. Al ganar hay fuegos artificiales, "¡Feliz Navidad!" y se desbloquea la Piñata |
+
+## Modo Piñata
+
+Se desbloquea al completar el nivel 13. La piñata cuelga de una cuerda bajo el papel picado y se balancea con cada golpe.
+
+| Piñata | Reto |
+|---|---|
+| 1 | Romperla con **5 golpes** |
+| 2 | Aparece en un **lugar al azar**, luego **se va la luz** y sólo se ve a ratos: hay que recordar dónde está (4 golpes) |
+| 3 | La piñata **se mueve** de un lado a otro (5 golpes) |
+| 4 | El lanzador y la barra de fuerza van **cada vez más rápido** con cada tiro (5 golpes) |
 
 ## Cómo se juega
 
@@ -43,7 +69,7 @@ Cada nivel tiene un árbol de **otro color**.
 - El adorno se atora si cae **sobre las ramas** y **sin tocar otro**. Si cae fuera del árbol o choca, se rompe en el suelo.
 - Al completar los adornos del nivel, la estrella baja a la punta. Cada nivel tiene un número limitado de tiros.
 - La **bomba** es negra con una mecha encendida y un aviso parpadeante: lánzala **fuera del árbol** para que explote en la nieve sin hacer daño.
-- Desde el **nivel 11 sopla viento** que desvía los adornos (el marcador indica su fuerza y dirección).
+- El botón **☰ PANEL** (o la tecla **Esc**) vuelve al panel; los niveles se desbloquean conforme los completas.
 - **M** activa o silencia el sonido. Tu mejor nivel se guarda en el navegador.
 
 ## Detalles técnicos
@@ -52,6 +78,11 @@ Cada nivel tiene un árbol de **otro color**.
 - Todo el arte se dibuja con código en un `<canvas>` de 160×240 pixeles escalado sin suavizado (`image-rendering: pixelated`).
 - Efectos de sonido de 8 bits generados con la Web Audio API.
 - Funciona con ratón, teclado y pantallas táctiles.
+
+## Probar todo sin desbloquear
+
+Agrega `?todo` a la dirección ([enlace de prueba](https://paolarocha.github.io/arbol-navidad-pixel/?todo)) para tener todos los
+niveles y las piñatas disponibles. No modifica tu progreso guardado.
 
 ## Jugar en local
 

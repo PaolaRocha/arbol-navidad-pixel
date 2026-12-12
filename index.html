@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Árbol de Navidad Pixel</title>
-<meta name="description" content="Juego de navegador en pixel art: lanza esferas al árbol de Navidad, atora 10 y coloca la estrella.">
+<title>Navidad Pixel: Árbol de Navidad y Piñata</title>
+<meta name="description" content="Juego de navegador en pixel art: decora el árbol de Navidad lanzando esferas en 13 niveles y desbloquea el modo Piñata.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23f' d='M7 0h2v2H7z'/%3E%3Cpath fill='%231e7a3a' d='M6 3h4v2H6zM5 5h6v2H5zM4 7h8v2H4zM3 9h10v2H3zM2 11h12v2H2z'/%3E%3Cpath fill='%23e83b3b' d='M5 8h1v1H5zM10 11h1v1h-1z'/%3E%3Cpath fill='%237a4a22' d='M7 13h2v3H7z'/%3E%3C/svg%3E">
 <style>
   :root { --fondo:#0b1030; --borde:#f4f1e8; --rojo:#e83b3b; --verde:#2fa54a; --oro:#ffd23f; }
@@ -28,27 +28,54 @@
            box-shadow: 0 -4px 0 0 #a3291f inset, 4px 0 0 0 #fff, -4px 0 0 0 #fff, 0 4px 0 0 #fff, 0 -4px 0 0 #fff, 4px 4px 0 4px #000; }
   button:hover, button:focus-visible { background:#ff5a4a; outline:none; }
   button:active { transform: translateY(2px); }
-  #sonido { position:absolute; bottom:6px; left:6px; padding:6px 8px; font-size:13px; box-shadow:none; background:rgba(0,0,0,.35); }
+  #sonido, #btnMenu { position:absolute; bottom:6px; padding:6px 8px; font-size:13px; box-shadow:none; background:rgba(0,0,0,.35); }
+  #sonido { left:6px; } #btnMenu { right:6px; }
+  #btnMenu[hidden] { display:none; }
+  #panel { justify-content:flex-start; overflow-y:auto; gap:10px; padding: 5% 5% 8%; }
+  .tarjeta { width:100%; background: rgba(0,0,0,.35); border: 3px solid #f4f1e8; box-shadow: 4px 4px 0 #000; padding: 10px 10px 12px;
+             display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .tarjeta.bloqueada { border-color:#6a6a7a; opacity:.85; }
+  .tarjeta h2 { font-size: clamp(16px, 4.6vmin, 26px); }
+  .rejilla { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  .rejilla button { width: 2.3em; padding: 7px 0; font-size: clamp(12px, 2.6vmin, 16px);
+                    box-shadow: 0 -3px 0 0 #a3291f inset, 3px 3px 0 0 #000; }
+  .rejilla button.hecho { background: var(--verde); box-shadow: 0 -3px 0 0 #1e7a3a inset, 3px 3px 0 0 #000; }
+  .rejilla button:disabled { background:#4a4a5a; color:#9a9aaa; box-shadow: 3px 3px 0 0 #000; cursor:not-allowed; }
+  .botones { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .secundario { background:#2c3f7a; box-shadow: 0 -4px 0 0 #1d2b60 inset, 4px 0 0 0 #fff, -4px 0 0 0 #fff, 0 4px 0 0 #fff, 0 -4px 0 0 #fff, 4px 4px 0 4px #000; }
+  .secundario:hover, .secundario:focus-visible { background:#3f56a0; }
+  .capa p.ayuda { font-size: clamp(11px, 2.2vmin, 14px); opacity:.9; }
 </style>
 </head>
 <body>
 <div id="contenedor">
   <canvas id="lienzo" width="160" height="240" aria-label="Árbol de Navidad: haz clic para lanzar esferas"></canvas>
   <button id="sonido" title="Sonido (M)" aria-label="Activar o silenciar el sonido">♪ SÍ</button>
+  <button id="btnMenu" title="Volver al panel (Esc)" aria-label="Volver al panel" hidden>☰ PANEL</button>
 
-  <div class="capa" id="inicio">
-    <h1>Árbol de<br>Navidad<br>Pixel</h1>
-    <p>Haz <span class="dato">clic</span> (o pulsa <span class="dato">espacio</span>) para lanzar una esfera.</p>
-    <p>El lanzador se mueve de lado a lado y la barra de fuerza sube y baja. La <span class="dato">mira blanca</span> marca dónde caerá: lanza cuando esté sobre el árbol y lejos de otras esferas.</p>
-    <p>Atora los adornos que pide cada nivel y la estrella coronará el árbol. Si sale una <span class="dato">bomba</span>, ¡fállala!</p>
-    <button id="btnJugar">Jugar</button>
-    <p id="record"></p>
+  <div class="capa" id="panel">
+    <h1>Navidad<br>Pixel</h1>
+    <div class="tarjeta" id="tarjetaArbol">
+      <h2>🎄 Árbol de Navidad</h2>
+      <p>Lanza esferas, atóralas en las ramas y corona el árbol con la estrella. <span class="dato">13 niveles</span>.</p>
+      <div class="rejilla" id="nivelesArbol"></div>
+      <button id="btnJugar">Jugar</button>
+    </div>
+    <div class="tarjeta" id="tarjetaPinata">
+      <h2>🪅 Piñata</h2>
+      <p id="pinataEstado"></p>
+      <div class="rejilla" id="nivelesPinata"></div>
+    </div>
+    <p class="ayuda">Haz <span class="dato">clic</span>, toca la pantalla o pulsa <span class="dato">espacio</span> para lanzar. El lanzador va de lado a lado y la barra de fuerza sube y baja: la <span class="dato">mira blanca</span> marca dónde caerá.</p>
   </div>
 
   <div class="capa" id="fin" hidden>
     <h2 id="finTitulo"></h2>
     <p id="finTexto"></p>
-    <button id="btnSeguir"></button>
+    <div class="botones">
+      <button id="btnSeguir"></button>
+      <button id="btnPanel" class="secundario">Panel</button>
+    </div>
   </div>
 </div>
 
@@ -82,6 +109,7 @@
   //   meta: adornos que hay que atorar · proyectil: esfera | caramelo | estrella · paleta: color del árbol
   //   bomba: aparece una esfera explosiva que hay que FALLAR (si se atora, el árbol se quema)
   //   escala: tamaño del árbol · apagon: se va la luz y el árbol sólo se ve a ratos · mueve: el árbol va de lado a lado
+  const ULTIMO_NIVEL = 13;
   const NIVELES = {
     1: { meta: 5,  tiros: 10, proyectil: "esfera",   paleta: "verde",  bomba: false },
     2: { meta: 10, tiros: 17, proyectil: "caramelo", paleta: "azul",   bomba: false },
@@ -107,13 +135,32 @@
     // Nivel 10: una esfera gigante de distinto color en cada piso del árbol
     10: { meta: 4, tiros: 26, proyectil: "esfera",   paleta: "verde",  bomba: false, tamano: "gigante", porPiso: true,
          velLanzador: 0.45, velFuerza: 0.72 },
+    // Nivel 11: árbol espejo; el lanzador está al revés y no hay mira
+    11: { meta: 6, tiros: 16, proyectil: "esfera",   paleta: "morado", bomba: false, espejo: true,
+         velLanzador: 0.42, velFuerza: 0.7 },
+    // Nivel 12: árbol giratorio; las esferas dan la vuelta y se esconden detrás
+    12: { meta: 8, tiros: 18, proyectil: "esfera",   paleta: "rojo",   bomba: false, gira: 0.11,
+         velLanzador: 0.45, velFuerza: 0.72 },
+    // Nivel 13: Noche Buena; todo junto: apagón, gatito, comodín y bomba
+    13: { meta: 8, tiros: 26, proyectil: "esfera",   paleta: "dorado", bomba: true, apagon: true, gato: true, comodin: true,
+         velLanzador: 0.45, velFuerza: 0.72, final: true },
   };
+
+  // Modo Piñata (se desbloquea al terminar el árbol): se le lanzan palos hasta romperla
+  const PINATAS = {
+    1: { golpes: 5, tiros: 10, velLanzador: 0.4,  velFuerza: 0.62 },
+    2: { golpes: 4, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, apagon: true, azar: true },
+    3: { golpes: 5, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, mueve: { amplitud: 44, velocidad: 0.2 } },
+    4: { golpes: 5, tiros: 15, velLanzador: 0.36, velFuerza: 0.58, acelera: 1.09 },
+  };
+  const ULTIMA_PINATA = 4;
   const CICLO_PALETAS = ["verde", "azul", "morado", "rosa", "turquesa", "dorado", "plata", "rojo"];
   const nivelConfig = n => ({
     velLanzador: n >= 11 ? Math.min(0.8, 0.55 + 0.03 * (n - 11)) : 0.32 + 0.11 * (n - 1),   // ciclos por segundo
     velFuerza: n >= 11 ? Math.min(1.1, 0.85 + 0.03 * (n - 11)) : 0.55 + 0.14 * (n - 1),
-    viento: n >= 11 ? Math.min(14, 4 + 2 * (n - 11)) : 0,   // a partir del nivel 11 sopla viento (px de desvío)
+    viento: n > ULTIMO_NIVEL ? Math.min(14, 4 + 2 * (n - 11)) : 0,   // sólo en niveles extra (después del 13)
     escala: 1, apagon: false, mueve: null, tamano: "normal", comodin: false, porPiso: false, gato: false,
+    espejo: false, gira: 0, final: false,
     // Del nivel 11 en adelante: 10 adornos, viento, una bomba; cada nivel con otro color de árbol
     ...(NIVELES[n] || { meta: 10, tiros: Math.max(14, 19 - (n - 11)), proyectil: n % 2 ? "esfera" : "caramelo",
                         paleta: CICLO_PALETAS[(n + 1) % CICLO_PALETAS.length], bomba: true }),
@@ -171,7 +218,7 @@
   const GLIFOS = {
     A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",
     F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",
-    K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"110101101101101",Ñ:"111000110101101",
+    K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"110101101101101",Ñ:"110101101101101",
     O:"010101101101010",P:"110101110100100",Q:"010101101110011",R:"110101110101101",S:"011100010001110",
     T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",
     Y:"101101010010010",Z:"111001010100111",0:"111101101101111",1:"010110010010111",2:"110001010100111",
@@ -188,6 +235,7 @@
         const g = GLIFOS[SIN_ACENTO[ch] || ch] || GLIFOS[" "];
         for (let i = 0; i < 15; i++) if (g[i] === "1") px(c, cx + (i % 3) + dx, y + ((i / 3) | 0) + dy);
         if (SIN_ACENTO[ch]) px(c, cx + 2 + dx, y - 2 + dy);
+        if (ch === "Ñ") { px(c, cx + dx, y - 2 + dy, 3, 1); }           // la tilde de la Ñ
         cx += 4;
       }
     };
@@ -328,6 +376,18 @@
 
   // Luces fijas del árbol (parpadean)
   const cacheLuces = new Map();
+  // Radio del árbol a cierta altura (medio ancho máximo de los pisos): para el árbol giratorio
+  function radioGiro(y) {
+    let r = 0;
+    for (const [y0, y1, hw] of PISOS) if (y >= y0 && y <= y1) r = Math.max(r, hw * (y - y0) / (y1 - y0));
+    return Math.max(1, r - 2);
+  }
+  const envolver = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+
+  const LUCES_GIRO = Array.from({ length: 34 }, (_, i) => ({
+    theta: (i * 2.399) % (Math.PI * 2), y: 50 + ((i * 37) % 134), f: i * 1.3,
+    c: ["#ff4d4d", "#4dff88", "#4dc3ff", "#ffe14d", "#ff8af0"][i % 5] }));
+
   function lucesDe(a) {
     a = { cx: a.cxBase ?? a.cx, s: a.s };
     const clave = `${a.cx}|${a.s}`;
@@ -373,6 +433,7 @@
                        for (let i = 0; i < 6; i++) tono(azar(200, 900), 0.08, "sawtooth", 0.05, i * 0.05, 60); },
     fuego: () => { for (let i = 0; i < 10; i++) tono(azar(100, 400), 0.06, "sawtooth", 0.03, i * 0.12, 50); },
     apagon: () => [880, 660, 440, 220].forEach((f, i) => tono(f, 0.12, "square", 0.05, i * 0.09)),
+    golpe: () => { tono(140, 0.12, "square", 0.1, 0, 70); tono(azar(500, 700), 0.05, "sawtooth", 0.05, 0.01); },
     miau: () => { tono(700, 0.12, "triangle", 0.07, 0, 1100); tono(1100, 0.25, "triangle", 0.07, 0.11, 600); },
     esquivada: () => { tono(784, 0.1, "square", 0.05); tono(1047, 0.18, "square", 0.05, 0.09); },
   };
@@ -387,7 +448,7 @@
     nivel: 1, cfg: nivelConfig(1),
     tiempo: 0, tirosRestantes: 0, tirosUsados: 0,
     colgadas: [], vuelos: [], particulas: [], mensajes: [],
-    estrellas: [], viento: 0,
+    estrellas: [], viento: 0, faseL: 0, faseF: 0.25, modo: "arbol", rot: 0,
     arboles: [],           // árboles del nivel: { cx, s, paleta, color (o null), meta, puestos }
     proximo: { color: 0, bomba: false },   // el adorno que está listo en el lanzador
     bombaEnTiro: 0,                        // número de tiro en el que sale la bomba (0 = sin bomba)
@@ -398,16 +459,17 @@
 
   const copos = Array.from({ length: 55 }, () => ({ x: azar(0, W), y: azar(0, H), v: azar(8, 22), f: azar(0, 6) }));
 
-  function posLanzador() { return 18 + triangular(juego.tiempo * juego.cfg.velLanzador) * (W - 36); }
-  function fuerza() { return triangular(juego.tiempo * juego.cfg.velFuerza + 0.25); }
+  function posLanzador() { return 18 + triangular(juego.faseL) * (W - 36); }
+  function fuerza() { return triangular(juego.faseF); }
 
   function empezarNivel(n) {
+    juego.modo = "arbol"; juego.pinata = null;
     juego.nivel = n; juego.cfg = nivelConfig(n);
-    juego.estado = "jugando"; juego.tiempo = 0;
+    juego.estado = "jugando"; juego.tiempo = 0; juego.faseL = 0; juego.faseF = 0.25; juego.rot = 0;
     juego.tirosRestantes = juego.cfg.tiros; juego.tirosUsados = 0;
     juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
     juego.estrellas = []; juego.quema = null; juego.quemado = false; juego.faseMovimiento = 0;
-    juego.avisoApagon = false; juego.luzVuelve = 0; juego.aciertos = 0;
+    juego.avisoApagon = false; juego.luzVuelve = 0; juego.aciertos = 0; juego.felizNavidad = false;
     if (juego.cfg.dosArboles) {
       // A cada árbol le toca un color de esfera distinto, que contraste con el color del árbol
       const usados = [];
@@ -429,10 +491,11 @@
       juego.pisos = PISOS.map((_, i) => ({ color: opciones[i % opciones.length], puesto: false }));
       juego.arboles[0].coloresPisos = juego.pisos.map(p => p.color);
     }
-    juego.comodinEnTiro = juego.cfg.comodin ? 2 + ((Math.random() * 4) | 0) : 0;
-    juego.gato = juego.cfg.gato ? { x: CX + 26, y: 168, dir: -1, estado: "espera", t: 2.5, objetivo: null, paso: 0 } : null;
     // La bomba sale una sola vez, en un tiro al azar antes de poder completar el nivel
     juego.bombaEnTiro = juego.cfg.bomba ? 2 + ((Math.random() * Math.max(1, juego.cfg.meta - 2)) | 0) : 0;
+    juego.comodinEnTiro = juego.cfg.comodin ? 2 + ((Math.random() * 4) | 0) : 0;
+    if (juego.comodinEnTiro && juego.comodinEnTiro === juego.bombaEnTiro) juego.comodinEnTiro++;
+    juego.gato = juego.cfg.gato ? { x: CX + 26, y: 168, dir: -1, estado: "espera", t: 2.5, objetivo: null, paso: 0 } : null;
     juego.proximo = { color: elegirColor(-1), bomba: juego.bombaEnTiro === 1, comodin: false };
     nuevoViento();
     ocultarCapas();
@@ -448,7 +511,12 @@
     if (juego.cfg.apagon) mensaje("¿Y SI SE VA LA LUZ?", CX, 130, "#bfe3ff", 2);
     if (juego.cfg.comodin) mensaje("¡HAY UN COMODÍN!", CX, 130, "#ffd23f", 2.2);
     if (juego.cfg.porPiso) { juego.mensajes.pop(); mensaje("1 GIGANTE POR PISO", CX, 120, "#ffffff", 2.2); mensaje("DEL COLOR DE SU GUIRNALDA", CX, 130, "#bfe3ff", 2.4); }
-    if (juego.cfg.gato) mensaje("¡CUIDADO CON EL GATITO!", CX, 130, "#ffb3a8", 2.2);
+    if (juego.cfg.gato) mensaje("¡CUIDADO CON EL GATITO!", CX, juego.cfg.final ? 150 : 130, "#ffb3a8", 2.2);
+    if (juego.cfg.espejo) mensaje("¡TODO AL REVÉS!", CX, 130, "#bfe3ff", 2.4);
+    if (juego.cfg.gira) mensaje("¡EL ÁRBOL GIRA!", CX, 130, "#bfe3ff", 2.4);
+    if (juego.cfg.final) { juego.mensajes = juego.mensajes.filter(m => m.t.startsWith("NIVEL"));
+      mensaje("¡NOCHE BUENA!", CX, 120, "#ffd23f", 2.4); mensaje("APAGÓN, GATITO, COMODÍN", CX, 130, "#ffffff", 2.6);
+      mensaje("Y UNA BOMBA", CX, 138, "#ff8a8a", 2.6); }
     if (juego.cfg.mueve) mensaje("¡EL ÁRBOL SE MUEVE!", CX, 130, "#bfe3ff", 2);
     if (juego.cfg.bomba) mensaje("¡CUIDADO: 1 BOMBA!", CX, 130, "#ff8a8a", 2.2);
   }
@@ -476,7 +544,80 @@
     juego.viento = Math.random() < 0.5 ? -fuerzaViento : fuerzaViento;
   }
 
-  function mensaje(t, x, y, color = "#fff", dur = 0.9) { juego.mensajes.push({ t, x, y, color, vida: dur, dur }); }
+  function mensaje(t, x, y, color = "#fff", dur = 0.9, fijo = false) { juego.mensajes.push({ t, x, y, color, vida: dur, dur, fijo }); }
+
+  // ------------------------------------------------------------------ Modo Piñata
+  function empezarPinata(n) {
+    const c = PINATAS[n];
+    juego.modo = "pinata"; juego.nivel = n;
+    juego.cfg = { viento: 0, escala: 1, apagon: false, mueve: null, tamano: "normal", comodin: false, porPiso: false,
+                  gato: false, espejo: false, gira: 0, final: false, bomba: false, paleta: "verde",
+                  ...c, proyectil: "palo", meta: c.golpes };
+    juego.estado = "jugando"; juego.tiempo = 0; juego.faseL = 0; juego.faseF = 0.25; juego.rot = 0;
+    juego.tirosRestantes = c.tiros; juego.tirosUsados = 0; juego.aciertos = 0;
+    juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
+    juego.estrellas = []; juego.arboles = []; juego.pisos = []; juego.gato = null; juego.quema = null; juego.quemado = false;
+    juego.bombaEnTiro = 0; juego.comodinEnTiro = 0; juego.viento = 0; juego.avisoApagon = false; juego.luzVuelve = 0;
+    juego.felizNavidad = false;
+    juego.proximo = { color: 0, bomba: false, comodin: false };
+    const ax = c.azar ? Math.round(azar(36, 124)) : CX, largo = c.azar ? Math.round(azar(52, 128)) : 70;
+    juego.pinata = { ax, ay: 16, largo, ang: c.azar ? 0 : 0.25, vang: 0, golpes: 0, meta: c.golpes, rota: false, fase: 0, tRota: 0 };
+    ocultarCapas();
+    mensaje(`PIÑATA ${n}`, CX, 150, "#ffd23f", 1.8);
+    const textos = { 1: `¡${c.golpes} GOLPES Y SE ROMPE!`, 2: "¡RECUERDA DÓNDE ESTÁ!", 3: "¡SE MUEVE!", 4: "¡CADA VEZ MÁS RÁPIDO!" };
+    mensaje(textos[n], CX, 160, "#ffffff", 2.2);
+  }
+
+  function posPinata() {
+    const p = juego.pinata;
+    return { x: p.ax + Math.sin(p.ang) * p.largo, y: p.ay + Math.cos(p.ang) * p.largo };
+  }
+
+  function actualizarPinata(dt) {
+    const p = juego.pinata;
+    if (juego.cfg.mueve && juego.estado === "jugando") {
+      p.fase += dt * juego.cfg.mueve.velocidad;
+      p.ax = Math.round(CX + Math.sin(p.fase * Math.PI * 2) * juego.cfg.mueve.amplitud);
+    }
+    // péndulo con amortiguación
+    p.vang += -Math.sin(p.ang) * (420 / p.largo) * dt;
+    p.vang *= 1 - 1.6 * dt;
+    p.ang += p.vang * dt;
+    if (p.rota && juego.estado === "estrella" && juego.tiempo - p.tRota > 2.8) terminarNivel(true);
+  }
+
+  function resolverPalo(v) {
+    const p = juego.pinata, c = posPinata();
+    const d = Math.hypot(v.x - c.x, v.y - c.y);
+    if (!p.rota && d <= 13) {
+      p.golpes++; juego.aciertos++;
+      p.vang += (v.x < c.x ? 1 : -1) * azar(0.7, 1.1);
+      for (let i = 0; i < 8; i++) juego.particulas.push({ x: c.x, y: c.y, vx: azar(-50, 50), vy: azar(-60, 10), vida: azar(0.4, 0.8),
+        color: ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a"][i % 4], g: 120 });
+      sonidos.golpe();
+      v.fase = "cayendo"; v.vx = (v.x < c.x ? -1 : 1) * azar(30, 60); v.vy = -40;
+      if (p.golpes >= p.meta) romperPinata();
+      else mensaje("¡PUM!", Math.round(c.x), Math.round(c.y) - 16, "#ffd23f", 0.6);
+    } else {
+      v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
+      sonidos.fallar();
+      mensaje("¡FALLASTE!", Math.min(W - 22, Math.max(22, Math.round(v.x))), Math.max(12, Math.round(v.y) - 10), "#ff8a8a", 0.8);
+    }
+  }
+
+  function romperPinata() {
+    const p = juego.pinata, c = posPinata();
+    p.rota = true; p.tRota = juego.tiempo;
+    juego.estado = "estrella";
+    juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+    const dulces = ["#e83b3b", "#ffd23f", "#3fa0ff", "#b05cff", "#ff7ad1", "#4dff88", "#ffffff", "#ff9a3c"];
+    for (let i = 0; i < 70; i++) juego.particulas.push({ x: c.x + azar(-4, 4), y: c.y + azar(-4, 4), vx: azar(-70, 70), vy: azar(-120, 10),
+      vida: azar(2.5, 4), color: dulces[i % dulces.length], g: 240, suelo: true, dulce: i % 3 === 0 });
+    for (let i = 0; i < 40; i++) juego.particulas.push({ x: c.x, y: c.y, vx: azar(-90, 90), vy: azar(-140, -20),
+      vida: azar(0.8, 1.6), color: ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a"][i % 4], g: 60 });
+    sonidos.explosion(); setTimeout(() => sonidos.estrella(), 250);
+    mensaje("¡SE ROMPIÓ!", CX, 40, "#ffd23f", 2.6, true);
+  }
 
   // ------------------------------------------------------------------ Lanzar y resolver
   function lanzar(x = posLanzador(), p = fuerza()) {
@@ -484,6 +625,7 @@
     if (juego.vuelos.some(v => v.fase === "subiendo")) return false;   // una esfera subiendo a la vez
     const altura = 18 + p * 196;                      // cuánto sube según la barra de fuerza
     const vy = -Math.sqrt(2 * GRAVEDAD * altura);
+    if (juego.cfg.espejo) x = W - x;                  // árbol espejo: todo al revés
     const destinoX = x + juego.viento;
     const tSubida = -vy / GRAVEDAD;
     juego.vuelos.push({ x, y: Y_LANZADOR, x0: x, vx: (destinoX - x) / tSubida, vy, fase: "subiendo",
@@ -491,11 +633,17 @@
                         tipo: juego.cfg.proyectil, tamano: juego.cfg.tamano, y0: Y_LANZADOR });
     juego.tirosRestantes--; juego.tirosUsados++;
     prepararSiguiente();
+    if (juego.cfg.acelera) {                            // piñata 4: cada tiro acelera el lanzador y la fuerza
+      juego.cfg.velLanzador = Math.min(1.2, juego.cfg.velLanzador * juego.cfg.acelera);
+      juego.cfg.velFuerza = Math.min(1.8, juego.cfg.velFuerza * juego.cfg.acelera);
+      mensaje("¡MÁS RÁPIDO!", CX, 190, "#ff9a3c", 0.7);
+    }
     sonidos.lanzar();
     return true;
   }
 
   function resolverEnLaCima(v) {
+    if (juego.modo === "pinata") { resolverPalo(v); return; }
     const x = Math.round(v.x), y = Math.round(v.y);
     const r = radioDe(v), d = Math.max(2, r - 1);
     const puntos = [[0, 0], [-d, 0], [d, 0], [0, -d], [0, d]];
@@ -503,7 +651,16 @@
     const iArbol = juego.arboles.findIndex(a => puntos.every(([dx, dy]) => enArbol(x + dx, y + dy, a)));
     const arbol = juego.arboles[iArbol];
     let sobreFollaje = iArbol >= 0;
-    const choca = juego.colgadas.some(c => (c.x - x) ** 2 + (c.y - y) ** 2 < (r + radioDe(c) + 1) ** 2);
+    let theta = 0;
+    if (juego.cfg.gira) theta = Math.asin(Math.max(-1, Math.min(1, (x - CX) / radioGiro(y)))) - juego.rot;
+    const choca = juego.colgadas.some(c => {
+      const minD = r + radioDe(c) + 1;
+      if (juego.cfg.gira && c.theta !== undefined) {     // en el árbol giratorio se mide alrededor del tronco
+        const arco = Math.abs(envolver(theta - c.theta)) * radioGiro((y + c.y) / 2);
+        return arco * arco + (c.y - y) ** 2 < minD * minD;
+      }
+      return (c.x - x) ** 2 + (c.y - y) ** 2 < minD * minD;
+    });
     const otroArbol = sobreFollaje && !v.bomba && arbol.color !== null && arbol.color !== v.color;
     // Nivel por pisos: la gigante debe quedar completa en un piso y ser del color de ese piso
     let iPiso = -1, otroPiso = false;
@@ -558,7 +715,7 @@
       mensaje("¡ESQUIVADA!", Math.min(W - 24, Math.max(24, x)), Math.max(12, y - 9), "#8affa8", 0.9);
     } else if (sobreFollaje && !choca && !otroArbol && !otroPiso) {
       juego.colgadas.push({ x, y, relX: x - arbol.cx, color: v.color, tipo: v.tipo, tamano: v.tamano, arbol: iArbol,
-                            piso: iPiso, brillo: Math.random() * 6, aparece: 0 });
+                            piso: iPiso, brillo: Math.random() * 6, aparece: 0, theta: juego.cfg.gira ? theta : undefined });
       arbol.puestos++; juego.aciertos++;
       if (iPiso >= 0) juego.pisos[iPiso].puesto = true;
       v.fase = "fin";
@@ -601,6 +758,7 @@
 
   function quemarArbol(x, y) {
     juego.estado = "quemando";
+    if (juego.gato) { juego.particulas.push(...Array.from({ length: 8 }, () => ({ x: juego.gato.x, y: juego.gato.y, vx: azar(-60, 60), vy: azar(-90, -30), vida: 0.6, color: "#f0a040", g: 200 }))); juego.gato = null; }
     juego.quema = { t: 0, x, y, flash: 1 };
     explosion(x, y, 70);
     // Todos los adornos se caen
@@ -669,6 +827,8 @@
   // ------------------------------------------------------------------ Actualizar
   function actualizar(dt) {
     juego.tiempo += dt;
+    juego.faseL += dt * juego.cfg.velLanzador;
+    juego.faseF += dt * juego.cfg.velFuerza;
 
     for (const c of copos) {
       c.y += c.v * dt; c.x += Math.sin(juego.tiempo + c.f) * 6 * dt + juego.viento * 0.4 * dt;
@@ -685,6 +845,7 @@
         if (v.y >= SUELO + 6) {
           v.fase = "fin";
           if (v.bomba) { explosion(v.x, SUELO + 4, 35); if (juego.estado === "jugando") sonidos.esquivada(); continue; }
+          if (v.tipo === "palo") { for (let i = 0; i < 5; i++) juego.particulas.push({ x: v.x, y: SUELO + 4, vx: azar(-30, 30), vy: azar(-40, -10), vida: 0.4, color: "#ffffff", g: 200 }); tono(120, 0.08, "triangle", 0.05); continue; }
           if (v.tipo === "estrella") { chispas(v.x, SUELO + 4, "#ffd23f", 14); chispas(v.x, SUELO + 4, "#fff4b8", 8); sonidos.romper(); continue; }
           for (let i = 0; i < 12; i++) juego.particulas.push({ x: v.x, y: SUELO + 5, vx: azar(-50, 50), vy: azar(-80, -20),
             vida: azar(0.4, 0.9), color: COLORES[v.color][i % 3], g: 300 });
@@ -694,9 +855,12 @@
     }
     juego.vuelos = juego.vuelos.filter(v => v.fase !== "fin");
 
-    for (const p of juego.particulas) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vida -= dt; }
+    for (const p of juego.particulas) {
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vida -= dt;
+      if (p.suelo && p.y > SUELO + 3) { p.y = SUELO + 3; p.vy = 0; p.vx *= 0.85; }   // dulces que caen a la nieve
+    }
     juego.particulas = juego.particulas.filter(p => p.vida > 0);
-    for (const m of juego.mensajes) { m.vida -= dt; m.y -= 8 * dt; }
+    for (const m of juego.mensajes) { m.vida -= dt; if (!m.fijo) m.y -= 8 * dt; }
     juego.mensajes = juego.mensajes.filter(m => m.vida > 0);
     if (juego.cfg.apagon && juego.estado === "jugando" && !juego.avisoApagon && juego.tiempo > INICIO_APAGON) {
       juego.avisoApagon = true;
@@ -710,9 +874,23 @@
       a0.cx = Math.round(CX + Math.sin(juego.faseMovimiento * Math.PI * 2) * m.amplitud);
     }
     if (juego.gato) actualizarGato(dt);
+    if (juego.modo === "pinata" && juego.pinata) actualizarPinata(dt);
+    if (juego.cfg.gira) juego.rot += dt * juego.cfg.gira * Math.PI * 2 * (juego.estado === "jugando" ? 1 : 0.4);
     for (const c of juego.colgadas) {
       c.aparece = Math.min(1, c.aparece + dt * 6);
-      if (c.relX !== undefined && juego.arboles[c.arbol]) c.x = juego.arboles[c.arbol].cx + c.relX;
+      if (c.theta !== undefined) {                     // da la vuelta con el árbol
+        const ang = c.theta + juego.rot;
+        c.x = CX + Math.sin(ang) * radioGiro(c.y); c.frente = Math.cos(ang);
+      } else if (c.relX !== undefined && juego.arboles[c.arbol]) c.x = juego.arboles[c.arbol].cx + c.relX;
+    }
+
+    // Final de Noche Buena: fuegos artificiales
+    if (juego.cfg.final && (juego.estado === "estrella" || juego.estado === "completado") && Math.random() < dt * 2.2) {
+      const fx = azar(20, 140), fy = azar(20, 80), col = ["#ff4d4d", "#4dff88", "#4dc3ff", "#ffe14d", "#ff8af0", "#ffffff"][(Math.random() * 6) | 0];
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, v = azar(25, 45);
+        juego.particulas.push({ x: fx, y: fy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: azar(0.6, 1.1), color: col, g: 30 }); }
+      tono(azar(200, 400), 0.25, "sawtooth", 0.03, 0, 60);
+      if (!juego.felizNavidad) { juego.felizNavidad = true; mensaje("¡FELIZ NAVIDAD!", CX, 26, "#ffd23f", 8, true); }
     }
 
     // Cada árbol completo recibe su estrella, que baja hasta la punta
@@ -747,7 +925,8 @@
       if (q.t >= 3.4) terminarNivel(false, "quemado");
     }
 
-    if (juego.estado === "jugando" && juego.tirosRestantes <= 0 && juego.vuelos.length === 0 && juego.arboles.some(a => a.puestos < a.meta)) {
+    if (juego.estado === "jugando" && juego.tirosRestantes <= 0 && juego.vuelos.length === 0
+        && (juego.modo === "pinata" ? !juego.pinata.rota : juego.arboles.some(a => a.puestos < a.meta))) {
       terminarNivel(false);
     }
   }
@@ -842,7 +1021,85 @@
     }
   }
 
+  // ---------------- Piñata
+  function dibujarPalo(x, y, ang) {
+    const c = Math.cos(ang), s2 = Math.sin(ang);
+    for (let i = -5; i <= 5; i++) {
+      const color = Math.abs(i) >= 4 ? "#6a4220" : (i % 3 === 0 ? "#c08a50" : "#a0703a");
+      px(color, Math.round(x + c * i), Math.round(y + s2 * i));
+    }
+  }
+
+  function dibujarPinata(cx, cy, p) {
+    cx = Math.round(cx); cy = Math.round(cy);
+    const colores = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a", "#ff9a3c", "#b05cff", "#ff5a5a"];
+    const R = 7;
+    // 7 picos (conos) alrededor del cuerpo, cada uno con su borla de papel
+    for (let k = 0; k < 7; k++) {
+      const a = -Math.PI / 2 + k * Math.PI * 2 / 7 + p.ang * 0.5;
+      const ux = Math.cos(a), uy = Math.sin(a), largo = 9;
+      for (let t = 0; t <= largo; t++) {
+        const ancho = (1 - t / largo) * 3;
+        for (let w = -3; w <= 3; w++) {
+          if (Math.abs(w) > ancho) continue;
+          const c = t >= largo - 1 ? "#ffffff" : (w > ancho - 1.2 ? "#00000033" : colores[k]);
+          px(c === "#00000033" ? sombraDe(colores[k]) : c, Math.round(cx + ux * (R - 1 + t) - uy * w), Math.round(cy + uy * (R - 1 + t) + ux * w));
+        }
+      }
+      const tx = Math.round(cx + ux * (R + largo + 1)), ty = Math.round(cy + uy * (R + largo + 1));
+      const onda = Math.sin(juego.tiempo * 8 + k) > 0 ? 1 : 0;
+      px(colores[(k + 2) % 7], tx, ty, 1, 2 + onda); px(colores[(k + 4) % 7], tx + 1, ty, 1, 3 - onda);
+    }
+    // cuerpo redondo con franjas de papel de china (encima de la base de los picos)
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const d = dx * dx + dy * dy;
+      if (d > R * R + 1) continue;
+      let c = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a"][((dy + R + 1) >> 2) % 4];
+      if (dx + dy > R * 0.7 || d > R * R - R) c = sombraDe(c);
+      if ((dx * 3 + dy) % 7 === 0 && d < R * R - R) c = "#ffffff";
+      px(c, cx + dx, cy + dy);
+    }
+    px("#ffffff", cx - 3, cy - 4, 2, 1);
+    // grietas según los golpes
+    const grietas = [[-4, -2, 1, 1], [2, -4, 1, 1], [-3, 2, 1, -1], [3, 1, -1, 1], [0, 4, 1, -1]];
+    for (let g = 0; g < Math.min(p.golpes, grietas.length); g++) {
+      const [gx, gy, sx, sy] = grietas[g];
+      for (let i = 0; i < 4; i++) px("#3a1030", cx + gx + sx * i, cy + gy + sy * (i >> 1));
+    }
+  }
+  const SOMBRAS = { "#ff3fa4": "#b8206e", "#ffd23f": "#c98a12", "#3fd2ff": "#1f8fb8", "#7dff5a": "#3fae2a",
+                    "#ff9a3c": "#c0601a", "#b05cff": "#6a2aa8", "#ff5a5a": "#b02a2a" };
+  const sombraDe = c => SOMBRAS[c] || c;
+
+  function dibujarEscenaPinata() {
+    const p = juego.pinata;
+    // papel picado colgando arriba
+    const colores = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a", "#ff9a3c", "#b05cff"];
+    for (let x = 0; x < W; x++) px("#f4f1e8", x, 12 + Math.round(Math.sin(x / 26 * Math.PI) * 2));
+    for (let i = 0; i < 12; i++) {
+      const x0 = 2 + i * 13, y0 = 13 + Math.round(Math.sin((x0 + 4) / 26 * Math.PI) * 2), c = colores[i % colores.length];
+      px(c, x0, y0, 9, 8);
+      [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(([hx, hy]) => px("#16204f", x0 + hx, y0 + hy));
+      for (let k = 0; k < 9; k += 2) px("#16204f", x0 + k, y0 + 7);   // borde picado
+    }
+    if (!p || (p.rota && juego.tiempo - p.tRota > 0.05)) {
+      if (p) {                                          // cuerda colgando sola
+        for (let i = 0; i < 18; i++) px("#d8c08a", p.ax + Math.round(Math.sin(juego.tiempo * 2) * i * 0.05), p.ay + i);
+      }
+      return;
+    }
+    const c = posPinata();
+    // cuerda
+    const pasos = Math.ceil(p.largo);
+    for (let i = 0; i < pasos - 6; i++) {
+      const t = i / pasos;
+      px(i % 4 === 0 ? "#b89a60" : "#d8c08a", Math.round(p.ax + (c.x - p.ax) * t), Math.round(p.ay + (c.y - p.ay) * t));
+    }
+    dibujarPinata(c.x, c.y, p);
+  }
+
   function dibujarAdorno(x, y, a, escala = 1) {
+    if (a.tipo === "palo") { dibujarPalo(x, y, a.fase === "subiendo" || a.fase === "cayendo" ? juego.tiempo * 14 + x : -Math.PI / 2); return; }
     if (a.tipo === "estrella") { if (escala < 0.9) dibujarEstrellaChica(x, y); else dibujarEstrella(x, y); return; }
     if (a.comodin) { dibujarBaston(x, y, escala); return; }
     escala *= radioDe(a) / RADIO;                       // mini o gigante
@@ -892,7 +1149,7 @@
   }
 
   function dibujarMira() {
-    if (juego.estado !== "jugando" || juego.tirosRestantes <= 0) return;
+    if (juego.estado !== "jugando" || juego.tirosRestantes <= 0 || juego.cfg.espejo) return;
     // Punto donde caería la esfera si se lanzara ahora
     const x = Math.round(posLanzador() + juego.viento), y = Math.round(Y_LANZADOR - (18 + fuerza() * 196));
     const parpadeo = Math.floor(juego.tiempo * 6) % 2 ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.4)";
@@ -925,7 +1182,7 @@
       if (Math.sin(juego.tiempo * 2 + i) > -0.3) px(i % 7 ? "#c8d2ff" : "#ffffff", x, y);
     }
 
-    const arboles = juego.arboles.length ? juego.arboles : [{ ...ARBOL_GRANDE, paleta: "verde", color: null }];
+    const arboles = juego.arboles.length ? juego.arboles : juego.modo === "pinata" ? [] : [{ ...ARBOL_GRANDE, paleta: "verde", color: null }];
     if (juego.quemado) {
       ctx.drawImage(capaPalito, 0, 0);
       // brasas que todavía brillan en el palito
@@ -948,6 +1205,14 @@
     if (!juego.quemado && juego.estado !== "quemando") arboles.forEach((a, i) => {
       const festejo = todasEncendidas || juego.estrellas.some(e => e.arbol === i && e.lista);
       const dx = Math.round(a.cx - (a.cxBase ?? a.cx));
+      if (juego.cfg.gira) {                             // en el árbol giratorio las luces también dan vueltas
+        for (const l of LUCES_GIRO) {
+          const ang = l.theta + juego.rot; if (Math.cos(ang) < 0.1) continue;
+          const on = !sinLuz && (festejo || Math.sin(juego.tiempo * 3 + l.f) > 0.1);
+          px(on ? l.c : PALETAS[a.paleta].luzApagada, Math.round(CX + Math.sin(ang) * radioGiro(l.y)), l.y);
+        }
+        return;
+      }
       for (const l of lucesDe(a)) {
         const on = !sinLuz && (festejo ? Math.sin(juego.tiempo * 10 + l.f) > -0.6 : Math.sin(juego.tiempo * 3 + l.f) > 0.1);
         px(on ? l.c : PALETAS[a.paleta].luzApagada, l.x + dx, l.y);
@@ -955,15 +1220,19 @@
       }
     });
 
+    if (juego.modo === "pinata") dibujarEscenaPinata();
+
     // Regalos cuando el nivel está completo
-    if (todasEncendidas) {
+    if (todasEncendidas && juego.modo !== "pinata") {
       [[46, 196, 12, 9, "#3fa0ff", "#ffd23f"], [100, 194, 14, 11, "#b05cff", "#ffffff"], [62, 199, 9, 6, "#e83b3b", "#2fa54a"]]
         .forEach(([x, y, w, h, c, l]) => { px(c, x, y, w, h); px(l, x + (w >> 1), y, 1, h); px(l, x, y + (h >> 1), w, 1); px(l, x + (w >> 1) - 2, y - 2, 2, 2); px(l, x + (w >> 1) + 1, y - 2, 2, 2); });
     }
 
     for (const c of juego.colgadas) {
-      dibujarAdorno(c.x, c.y, c, 0.6 + 0.4 * c.aparece);
-      if (Math.sin(juego.tiempo * 2.5 + c.brillo) > 0.93) px("#ffffff", c.x - 2, c.y - 3);
+      if (c.frente !== undefined && c.frente < 0) continue;            // está del otro lado del árbol
+      const borde = c.frente !== undefined && c.frente < 0.3 ? 0.7 : 1;  // casi de perfil: se ve más chica
+      dibujarAdorno(Math.round(c.x), c.y, c, (0.6 + 0.4 * c.aparece) * borde);
+      if (borde === 1 && Math.sin(juego.tiempo * 2.5 + c.brillo) > 0.93) px("#ffffff", c.x - 2, c.y - 3);
     }
 
     if (juego.gato) dibujarGato(juego.gato);
@@ -995,8 +1264,12 @@
     // Marcador
     if (juego.estado !== "inicio") {
       px("rgba(0,0,0,.45)", 0, 0, W, 9);
-      texto(`NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
-      if (juego.arboles.length > 1) {
+      texto(juego.modo === "pinata" ? `PIÑATA ${juego.nivel}` : `NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
+      if (juego.modo === "pinata") {
+        const t = `${juego.pinata.golpes}/${juego.pinata.meta}`;
+        dibujarPalo(66, 4, -0.6); texto(t, 72, 2, juego.pinata.rota ? "#8affa8" : "#fff");
+        if (juego.cfg.acelera) texto(`VEL X${(juego.cfg.velLanzador / PINATAS[4].velLanzador).toFixed(1)}`, 2, 12, "#ff9a3c");
+      } else if (juego.arboles.length > 1) {
         // Un contador por árbol con su color, arriba y debajo de cada árbol
         juego.arboles.forEach((a, i) => {
           const t = `${a.puestos}/${a.meta}`, color = a.puestos >= a.meta ? "#8affa8" : "#fff";
@@ -1052,18 +1325,72 @@
   }
 
   // ------------------------------------------------------------------ Pantallas
-  const capaInicio = document.getElementById("inicio"), capaFin = document.getElementById("fin");
+  const capaPanel = document.getElementById("panel"), capaFin = document.getElementById("fin");
   const finTitulo = document.getElementById("finTitulo"), finTexto = document.getElementById("finTexto");
-  const btnSeguir = document.getElementById("btnSeguir");
-  function ocultarCapas() { capaInicio.hidden = true; capaFin.hidden = true; }
-  function pintarRecord() {
-    document.getElementById("record").textContent = record ? `Tu récord: nivel ${record} completado` : "";
+  const btnSeguir = document.getElementById("btnSeguir"), btnMenu = document.getElementById("btnMenu");
+  // Enlace de prueba: agrega ?todo a la dirección para tener todo desbloqueado (no se guarda)
+  const PRUEBA = new URLSearchParams(location.search).has("todo");
+  let recordPinata = 0;
+  try { recordPinata = +localStorage.getItem("arbolPixel.recordPinata") || 0; } catch (_) {}
+  const nivelMaxArbol = () => PRUEBA ? ULTIMO_NIVEL : Math.min(ULTIMO_NIVEL, record + 1);
+  const pinataDesbloqueada = () => PRUEBA || record >= ULTIMO_NIVEL;
+  const pinataMax = () => PRUEBA ? ULTIMA_PINATA : Math.min(ULTIMA_PINATA, recordPinata + 1);
+
+  function ocultarCapas() { capaPanel.hidden = true; capaFin.hidden = true; btnMenu.hidden = false; }
+
+  function construirPanel() {
+    const rejilla = document.getElementById("nivelesArbol");
+    rejilla.innerHTML = "";
+    for (let n = 1; n <= ULTIMO_NIVEL; n++) {
+      const b = document.createElement("button");
+      b.textContent = n;
+      b.disabled = n > nivelMaxArbol();
+      if (n <= record) b.classList.add("hecho");
+      b.title = b.disabled ? "Completa el nivel anterior para desbloquearlo" : `Nivel ${n}`;
+      b.setAttribute("aria-label", b.disabled ? `Nivel ${n}, bloqueado` : `Jugar nivel ${n}`);
+      b.addEventListener("click", e => { e.stopPropagation(); empezarNivel(n); });
+      rejilla.appendChild(b);
+    }
+    document.getElementById("btnJugar").textContent = record >= ULTIMO_NIVEL ? "Jugar desde el nivel 1" : `Jugar nivel ${nivelMaxArbol()}`;
+    const tarjeta = document.getElementById("tarjetaPinata"), estado = document.getElementById("pinataEstado");
+    const rp = document.getElementById("nivelesPinata");
+    rp.innerHTML = "";
+    if (pinataDesbloqueada()) {
+      tarjeta.classList.remove("bloqueada");
+      estado.innerHTML = `¡Desbloqueada! Rompe <span class="dato">4 piñatas</span> a palazos.`;
+      for (let n = 1; n <= ULTIMA_PINATA; n++) {
+        const b = document.createElement("button");
+        b.textContent = n; b.disabled = n > pinataMax();
+        if (n <= recordPinata) b.classList.add("hecho");
+        b.setAttribute("aria-label", b.disabled ? `Piñata ${n}, bloqueada` : `Jugar piñata ${n}`);
+        b.addEventListener("click", e => { e.stopPropagation(); empezarPinata(n); });
+        rp.appendChild(b);
+      }
+    } else {
+      tarjeta.classList.add("bloqueada");
+      estado.innerHTML = `🔒 Se desbloquea al completar los <span class="dato">${ULTIMO_NIVEL} niveles</span> del árbol.`;
+    }
   }
-  pintarRecord();
+
+  function mostrarPanel() {
+    juego.estado = "inicio"; juego.modo = "arbol"; juego.arboles = []; juego.pinata = null; juego.gato = null;
+    juego.colgadas = []; juego.vuelos = []; juego.estrellas = []; juego.mensajes = []; juego.quemado = false;
+    juego.cfg = nivelConfig(1);
+    construirPanel();
+    capaFin.hidden = true; capaPanel.hidden = false; btnMenu.hidden = true;
+    capaPanel.scrollTop = 0;
+  }
+  construirPanel();
+
+  btnMenu.addEventListener("click", e => { e.stopPropagation(); mostrarPanel(); });
+  document.getElementById("btnPanel").addEventListener("click", e => { e.stopPropagation(); mostrarPanel(); });
 
   function describirNivel(n) {
     const c = nivelConfig(n);
     const cosa = c.proyectil === "caramelo" ? "caramelos" : "esferas";
+    if (c.final) return `Nivel ${n}: <span class="dato">¡Noche Buena!</span> Atora ${c.meta} esferas con todo junto: apagón, gatito, comodín y una bomba que debes fallar.`;
+    if (c.espejo) return `Nivel ${n}: <span class="dato">árbol espejo</span>. Todo va al revés: si el lanzador está a la derecha, la esfera cae a la izquierda. Atora ${c.meta}.`;
+    if (c.gira) return `Nivel ${n}: el árbol <span class="dato">gira</span> y las esferas se esconden por detrás. Atora ${c.meta} sin que choquen.`;
     if (c.comodin) return `Nivel ${n}: atora <span class="dato">${c.meta} mini esferas</span>... o atora el <span class="dato">bastón comodín</span> cuando salga y el nivel queda completo.`;
     if (c.porPiso) return `Nivel ${n}: <span class="dato">esferas gigantes</span>. Coloca una en cada piso del árbol, del <span class="dato">color de su guirnalda</span>.`;
     if (c.gato) return `Nivel ${n}: atora <span class="dato">${c.meta} esferas</span>... pero un <span class="dato">gatito</span> trepa por el árbol y las tira.`;
@@ -1078,18 +1405,57 @@
     return t + ".";
   }
 
-  function terminarNivel(gano, motivo = "") {
+  function terminarPinata(gano) {
     juego.estado = gano ? "completado" : "perdido";
+    btnMenu.hidden = true;
+    if (gano) {
+      if (juego.nivel > recordPinata) { recordPinata = juego.nivel; try { localStorage.setItem("arbolPixel.recordPinata", recordPinata); } catch (_) {} }
+      const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados) * 100));
+      if (juego.nivel >= ULTIMA_PINATA) {
+        finTitulo.textContent = "¡Rompiste todas las piñatas!";
+        finTexto.innerHTML = `Terminaste el juego completo: el árbol y las 4 piñatas.<br><span class="dato">¡Feliz Navidad!</span>`;
+        btnSeguir.textContent = "Otra vez";
+        btnSeguir.onclick = () => empezarPinata(1);
+      } else {
+        finTitulo.textContent = `¡Piñata ${juego.nivel} rota!`;
+        const siguiente = { 2: "aparece en un lugar al azar y luego <span class=\"dato\">se va la luz</span>",
+                            3: "<span class=\"dato\">se mueve</span> de un lado a otro",
+                            4: "el lanzador va <span class=\"dato\">cada vez más rápido</span>" }[juego.nivel + 1];
+        finTexto.innerHTML = `¡Llueven dulces!<br>Palos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span><br><br>Piñata ${juego.nivel + 1}: ${siguiente}.`;
+        btnSeguir.textContent = "Siguiente piñata";
+        btnSeguir.onclick = () => empezarPinata(juego.nivel + 1);
+      }
+    } else {
+      sonidos.perder();
+      finTitulo.textContent = "Se acabaron los palos";
+      finTexto.innerHTML = `La piñata aguantó: le diste <span class="dato">${juego.pinata.golpes} de ${juego.pinata.meta}</span> golpes. ¡Inténtalo otra vez!`;
+      btnSeguir.textContent = "Reintentar";
+      btnSeguir.onclick = () => empezarPinata(juego.nivel);
+    }
+    setTimeout(() => { capaFin.hidden = false; btnSeguir.focus(); }, gano ? 200 : 700);
+  }
+
+  function terminarNivel(gano, motivo = "") {
+    if (juego.modo === "pinata") { terminarPinata(gano); return; }
+    juego.estado = gano ? "completado" : "perdido";
+    btnMenu.hidden = true;
     const cosas = juego.cfg.proyectil === "caramelo" ? "caramelos" : "esferas";
     if (gano) {
       if (juego.nivel > record) { record = juego.nivel; try { localStorage.setItem("arbolPixel.record", record); } catch (_) {} }
       const tirosUtiles = juego.tirosUsados - (juego.cfg.bomba && juego.bombaEnTiro <= juego.tirosUsados ? 1 : 0);
       const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, tirosUtiles) * 100));
-      finTitulo.textContent = `¡Nivel ${juego.nivel} completado!`;
-      finTexto.innerHTML = `${juego.arboles.length > 1 ? "Las dos estrellas brillan" : "La estrella brilla"} en lo alto.<br>Tiros: <span class="dato">${juego.tirosUsados}</span> · Precisión: <span class="dato">${precision}%</span>`
-        + `<br><br>${describirNivel(juego.nivel + 1)}`;
-      btnSeguir.textContent = "Siguiente nivel";
-      btnSeguir.onclick = () => empezarNivel(juego.nivel + 1);
+      if (juego.nivel >= ULTIMO_NIVEL) {
+        finTitulo.textContent = "¡Feliz Navidad!";
+        finTexto.innerHTML = `Completaste los <span class="dato">${ULTIMO_NIVEL} niveles</span> del árbol.<br>Tiros: <span class="dato">${juego.tirosUsados}</span> · Precisión: <span class="dato">${precision}%</span><br><br>🪅 ¡Desbloqueaste el <span class="dato">modo Piñata</span>!`;
+        btnSeguir.textContent = "Ir a la piñata";
+        btnSeguir.onclick = () => empezarPinata(1);
+      } else {
+        finTitulo.textContent = `¡Nivel ${juego.nivel} completado!`;
+        finTexto.innerHTML = `${juego.arboles.length > 1 ? "Las dos estrellas brillan" : "La estrella brilla"} en lo alto.<br>Tiros: <span class="dato">${juego.tirosUsados}</span> · Precisión: <span class="dato">${precision}%</span>`
+          + `<br><br>${describirNivel(juego.nivel + 1)}`;
+        btnSeguir.textContent = "Siguiente nivel";
+        btnSeguir.onclick = () => empezarNivel(juego.nivel + 1);
+      }
     } else if (motivo === "quemado") {
       sonidos.perder();
       finTitulo.textContent = "¡El árbol se quemó!";
@@ -1114,12 +1480,15 @@
     setTimeout(() => { capaFin.hidden = false; btnSeguir.focus(); }, gano ? 200 : 700);
   }
 
-  document.getElementById("btnJugar").addEventListener("click", e => { e.stopPropagation(); empezarNivel(1); });
+  document.getElementById("btnJugar").addEventListener("click", e => {
+    e.stopPropagation(); empezarNivel(record >= ULTIMO_NIVEL ? 1 : nivelMaxArbol());
+  });
 
   // ------------------------------------------------------------------ Controles
   lienzo.addEventListener("pointerdown", e => { e.preventDefault(); lanzar(); });
   addEventListener("keydown", e => {
     if (e.code === "KeyM") { btnSonido.click(); return; }
+    if (e.code === "Escape" && juego.estado !== "inicio") { mostrarPanel(); return; }
     if (e.code !== "Space" && e.code !== "Enter") return;
     if (juego.estado === "jugando") { e.preventDefault(); lanzar(); }
   });
@@ -1136,7 +1505,7 @@
   requestAnimationFrame(cuadro);
 
   // Acceso para pruebas automáticas (no afecta el juego normal)
-  window.__arbol = { juego, lanzar, enArbol, empezarNivel, nivelConfig, PUNTA, Y_LANZADOR };
+  window.__arbol = { juego, lanzar, enArbol, empezarNivel, empezarPinata, nivelConfig, posPinata, mostrarPanel, PUNTA, Y_LANZADOR };
 })();
 </script>
 </body>
