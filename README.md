@@ -1,22 +1,32 @@
 # 🎄 Árbol de Navidad Pixel
 
-Juego de navegador en **pixel art**: lanza esferas al árbol de Navidad, haz que se queden atoradas en
-las ramas y, al llegar a **10**, la estrella corona el árbol y el nivel termina.
+Juego de navegador en **pixel art**: lanza adornos al árbol de Navidad, haz que se queden atorados en
+las ramas y, al completar los que pide el nivel, la estrella corona el árbol. Pero cuidado con las bombas.
 
 **[▶ Jugar en el navegador](https://paolarocha.github.io/arbol-navidad-pixel/)**
 
-| Lanzando esferas | ¡Estrella colocada! |
-|---|---|
-| ![Juego en curso](docs/captura_juego.png) | ![Árbol completo con la estrella](docs/captura_estrella.png) |
+| Nivel 1: esferas | Nivel 2: caramelos | Nivel 3: ¡la bomba! | Si la atoras… |
+|---|---|---|---|
+| ![Árbol completo con la estrella](docs/captura_estrella.png) | ![Árbol azul nevado con caramelos](docs/captura_caramelos.png) | ![Bomba lista en el lanzador](docs/captura_bomba.png) | ![El árbol quemado convertido en un palito](docs/captura_quemado.png) |
+
+## Niveles
+
+| Nivel | Objetivo | Árbol | Detalle |
+|---|---|---|---|
+| 1 | Atorar **5 esferas** | Verde | Para aprender |
+| 2 | Atorar **10 caramelos** | Azul nevado | Más rápido |
+| 3 | Atorar **6 esferas** | Verde | Sale **1 bomba** que hay que **fallar**: si se atora, explota, se caen todos los adornos y el árbol se quema hasta quedar como un palito |
+| 4 en adelante | Atorar **10** adornos | Alterna verde y azul | Más rápido, con **viento** y una bomba en cada nivel |
 
 ## Cómo se juega
 
-- **Clic, toque o barra espaciadora**: lanza una esfera.
+- **Clic, toque o barra espaciadora**: lanza un adorno.
 - El **lanzador** (un trineo de bastón de caramelo) se mueve de lado a lado y la **barra de fuerza** (F) sube y baja.
   Juntos deciden dónde cae la esfera; la **mira blanca** parpadeante marca ese punto.
-- La esfera se atora si cae **sobre las ramas** y **sin tocar otra esfera**. Si cae fuera del árbol o choca, se rompe en el suelo.
-- Atora **10 esferas** para colocar la estrella. Cada nivel tiene un número limitado de tiros.
-- Cada nivel es más rápido, y desde el **nivel 4 sopla viento** que desvía las esferas (el marcador indica su fuerza y dirección).
+- El adorno se atora si cae **sobre las ramas** y **sin tocar otro**. Si cae fuera del árbol o choca, se rompe en el suelo.
+- Al completar los adornos del nivel, la estrella baja a la punta. Cada nivel tiene un número limitado de tiros.
+- La **bomba** es negra con una mecha encendida y un aviso parpadeante: lánzala **fuera del árbol** para que explote en la nieve sin hacer daño.
+- Desde el **nivel 4 sopla viento** que desvía los adornos (el marcador indica su fuerza y dirección).
 - **M** activa o silencia el sonido. Tu mejor nivel se guarda en el navegador.
 
 ## Detalles técnicos
