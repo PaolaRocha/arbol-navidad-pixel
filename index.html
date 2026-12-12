@@ -76,6 +76,16 @@
       <p id="botasEstado"></p>
       <div class="rejilla" id="nivelesBotas"></div>
     </div>
+    <div class="tarjeta" id="tarjetaMuneco">
+      <h2>⛄ Muñeco de Nieve</h2>
+      <p id="munecoEstado"></p>
+      <div class="rejilla" id="nivelesMuneco"></div>
+    </div>
+    <div class="tarjeta" id="tarjetaLuces">
+      <h2>💡 Luces de Navidad</h2>
+      <p id="lucesEstado"></p>
+      <div class="rejilla" id="nivelesLuces"></div>
+    </div>
     <p class="ayuda">Haz <span class="dato">clic</span>, toca la pantalla o pulsa <span class="dato">espacio</span> para lanzar. El lanzador va de lado a lado y la barra de fuerza sube y baja: la <span class="dato">mira blanca</span> marca dónde caerá.</p>
   </div>
 
@@ -733,7 +743,7 @@
   function prepararSiguiente() {
     const bomba = juego.tirosUsados + 1 === juego.bombaEnTiro;
     const comodin = juego.tirosUsados + 1 === juego.comodinEnTiro;
-    juego.proximo = { color: juego.modo === "cena" ? elegirItem(juego.proximo.color) : juego.modo === "pinata" ? elegirPinata() : juego.modo === "botas" ? elegirBotaItem() : elegirColor(juego.proximo.color),
+    juego.proximo = { color: juego.modo === "cena" ? elegirItem(juego.proximo.color) : juego.modo === "pinata" ? elegirPinata() : juego.modo === "botas" ? elegirBotaItem() : juego.modo === "muneco" ? elegirPieza() : juego.modo === "luces" ? elegirLuz() : elegirColor(juego.proximo.color),
                       bomba: bomba || (juego.modo === "pinata" && (juego.dinamitasEn || []).includes(juego.tirosUsados + 1)), comodin };
   }
 
@@ -909,10 +919,8 @@
     cena.perdida = motivo; cena.tFin = juego.tiempo; juego.estado = "cenaPerdida";
     juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
     mensaje(texto, CX, 100, "#ff8a8a", 3, true);
-    if (motivo === "quemada") {                          // igual que cuando se quema el árbol
-      explosion(x, y, 70);
-      setTimeout(() => sonidos.fuego(), 300);
-    } else sonidos.fallar();
+    if (motivo === "quemada") explosion(x, y, 70, false);   // se ve la explosión, pero suena como en la piñata
+    sonidos.fallar();
   }
 
   function actualizarCena(dt) {
@@ -1324,6 +1332,8 @@
     if (juego.modo === "pinata") { resolverPalo(v); return; }
     if (juego.modo === "cena") { resolverComida(v); return; }
     if (juego.modo === "botas") { resolverBota(v); return; }
+    if (juego.modo === "muneco") { resolverPieza(v); return; }
+    if (juego.modo === "luces") { resolverLuz(v); return; }
     const x = Math.round(v.x), y = Math.round(v.y);
     const r = radioDe(v), d = Math.max(2, r - 1);
     const puntos = [[0, 0], [-d, 0], [d, 0], [0, -d], [0, d]];
@@ -1426,14 +1436,14 @@
     }
   }
 
-  function explosion(x, y, n = 40) {
+  function explosion(x, y, n = 40, conSonido = true) {
     const colores = ["#ffffff", "#fff4b8", "#ffd23f", "#ff9a3c", "#e83b3b", "#5a5a64"];
     for (let i = 0; i < n; i++) {
       const a = azar(0, Math.PI * 2), s = azar(30, 140);
       juego.particulas.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, vida: azar(0.4, 1.1),
                               color: colores[(Math.random() * colores.length) | 0], g: 120 });
     }
-    sonidos.explosion();
+    if (conSonido) sonidos.explosion();
   }
 
   function quemarArbol(x, y) {
@@ -1541,7 +1551,7 @@
               color: ["#e8d27a", "#a0522d", "#ffd23f", "#ffffff"][i % 4], g: 220 });
             tono(160, 0.1, "triangle", 0.06); continue;
           }
-          if (v.tipo === "pitem" || v.tipo === "bitem") {                  // lo que se lanza a la piñata 10 cae a la nieve
+          if (["pitem", "bitem", "mpieza", "serie", "led"].includes(v.tipo)) {                  // lo que se lanza a la piñata 10 cae a la nieve
             for (let i = 0; i < 6; i++) juego.particulas.push({ x: v.x, y: SUELO + 4, vx: azar(-30, 30), vy: azar(-40, -10), vida: 0.5, color: v.color === "carbon" ? "#2a2a30" : "#ffffff", g: 200 });
             tono(150, 0.08, "triangle", 0.05); continue;
           }
@@ -1579,6 +1589,8 @@
     if (juego.modo === "pinata" && juego.pinata) { if (juego.cfg.memorama) actualizarMemorama(dt); else actualizarPinata(dt); }
     if (juego.modo === "cena" && juego.cena) { if (juego.cfg.memorama) actualizarMemorama(dt); else actualizarCena(dt); }
     if (juego.modo === "botas" && juego.botas) actualizarBotas(dt);
+    if (juego.modo === "muneco" && juego.muneco) actualizarMuneco(dt);
+    if (juego.modo === "luces" && juego.luces) actualizarLuces(dt);
     if (juego.cfg.gira) juego.rot += dt * juego.cfg.gira * Math.PI * 2 * (juego.estado === "jugando" ? 1 : 0.4);
     for (const c of juego.colgadas) {
       c.aparece = Math.min(1, c.aparece + dt * 6);
@@ -1634,6 +1646,8 @@
             : juego.modo === "pinata" ? !juego.pinata.rota
             : juego.modo === "cena" ? !cenaCompleta()
             : juego.modo === "botas" ? !botasCompletas()
+            : juego.modo === "muneco" ? !juego.muneco.lista.every(munecoCompleto)
+            : juego.modo === "luces" ? !lucesCompletas()
             : juego.arboles.some(a => a.puestos < a.meta))) {
       terminarNivel(false);
     }
@@ -2157,6 +2171,8 @@
     }
     if (a.tipo === "regalo") { dibujarRegalo(x, y, a.color, escala); return; }
     if (a.tipo === "bitem") { dibujarItem(a.color, x, y, escala); return; }
+    if (a.tipo === "mpieza") { dibujarPieza(a.color, x, y, a.color === "base" ? 0.55 : a.color === "cuerpo" ? 0.7 : 1); return; }
+    if (a.tipo === "serie" || a.tipo === "led") { dibujarProyectilLuz(a.color, x, y); return; }
     if (a.tipo === "estrella") { if (escala < 0.9) dibujarEstrellaChica(x, y); else dibujarEstrella(x, y); return; }
     if (a.comodin) { dibujarBaston(x, y, escala); return; }
     escala *= radioDe(a) / RADIO;                       // mini o gigante
@@ -2222,6 +2238,8 @@
       return sobreMesa(x, y) ? "bien" : null;
     }
     if (juego.modo === "botas") return estadoMiraBotas(x, y);
+    if (juego.modo === "muneco") return estadoMiraMuneco(x, y);
+    if (juego.modo === "luces") return estadoMiraLuces(x, y);
     if (juego.modo === "pinata") {
       if (ninoEn(x, y) && !bomba) return "estorbo";
       for (const t of juego.tendederos) for (const r of t.prendas) {
@@ -2362,6 +2380,8 @@
     if (juego.modo === "pinata") dibujarEscenaPinata();
     if (juego.modo === "cena") dibujarEscenaCena();
     if (juego.modo === "botas" && juego.botas) dibujarEscenaBotas();
+    if (juego.modo === "luces" && juego.luces) dibujarEscenaLuces();
+    if (juego.modo === "muneco" && juego.muneco) dibujarEscenaMuneco();
 
     // Regalos cuando el nivel está completo
     if (juego.modo === "arbol" && juego.cfg.deslizar) dibujarEscenaRegalos();
@@ -2387,6 +2407,7 @@
     // Apagón (nivel 6): la pantalla se oscurece y el árbol sólo se ve a ratos
     const sombra = oscuridad();
     if (sombra > 0) { ctx.globalAlpha = sombra; px("#03040c", 0, 0, W, H); ctx.globalAlpha = 1; }
+    if (juego.modo === "luces" && juego.luces) dibujarCieloLuces();
 
     for (const v of juego.vuelos) {
       const avance = Math.min(1, Math.max(0, (v.y0 - v.y) / 200));
@@ -2411,9 +2432,15 @@
     // Marcador
     if (juego.estado !== "inicio") {
       px("rgba(0,0,0,.45)", 0, 0, W, 9);
-      texto(juego.modo === "pinata" ? `PIÑATA ${juego.nivel}` : juego.modo === "cena" ? `CENA ${juego.nivel}` : juego.modo === "botas" ? `BOTAS ${juego.nivel}` : `NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
+      texto(juego.modo === "pinata" ? `PIÑATA ${juego.nivel}` : juego.modo === "cena" ? `CENA ${juego.nivel}` : juego.modo === "botas" ? `BOTAS ${juego.nivel}` : juego.modo === "muneco" ? `MUÑECO ${juego.nivel}` : juego.modo === "luces" ? `LUCES ${juego.nivel}` : `NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
       if (juego.cfg.memorama && juego.memo) {
         const t = `${juego.memo.pares}/${juego.memo.total}`; texto(t, 66, 2, "#fff");
+      } else if (juego.modo === "muneco") {
+        const t = `${munecosListos()}/${juego.muneco.lista.length}`; dibujarBola(64, 4, 3); texto(t, 70, 2, "#fff");
+        const k = juego.proximo.color, nombre = NOMBRE_PIEZA[k.split(":")[0]];
+        if (juego.estado === "jugando" && nombre) texto(`SIGUE: ${nombre}`, 2, juego.viento ? 20 : 12, k === "piedra" ? "#ff5a5a" : "#bfe3ff");
+      } else if (juego.modo === "luces") {
+        const t = `${lineasListas()}/${juego.luces.lineas.length}`; px("#ffe14d", 63, 2, 3, 4); px("#2a2a30", 63, 6, 3, 1); texto(t, 69, 2, "#fff");
       } else if (juego.modo === "botas") {
         const t = `${botasLlenas()}/${botasMeta()}`; dibujarItem(juego.cfg.items[0], 64, 4, 0.5); texto(t, 71, 2, botasCompletas() ? "#8affa8" : "#fff");
       } else if (juego.modo === "cena") {
@@ -2775,7 +2802,6 @@
     }
     if (regla === "peso") {                                  // dos cosas en la misma bota: se cae
       v.fase = "fin"; b.items.push(v.color); b.cae = 0.01; b.vy = -30;
-      tono(220, 0.3, "square", 0.08, 0, 60);
       perderBotas("peso", "¡ES MUCHO PESO, LA HAS TIRADO!");
       return;
     }
@@ -2812,7 +2838,7 @@
     for (const b of bs.lista) {
       b.brillo = Math.max(0, b.brillo - dt);
       if (b.cae) { b.cae += dt; b.vy += GRAVEDAD * 0.6 * dt; b.y = Math.min(SUELO - b.h + 4, b.y + b.vy * dt);
-        if (b.y >= SUELO - b.h + 4 && !b.golpe) { b.golpe = true; tono(90, 0.25, "square", 0.1); chispas(b.x, SUELO, "#ffffff", 10);
+        if (b.y >= SUELO - b.h + 4 && !b.golpe) { b.golpe = true; chispas(b.x, SUELO, "#ffffff", 10);
           b.items.forEach((k, i) => juego.particulas.push({ x: b.x + i * 6, y: SUELO - 4, vx: azar(-30, 30), vy: -50, vida: 1.6, color: k === "dulce" ? "#ff7ad1" : "#5a2e14", g: 200, suelo: true })); } }
     }
     if (bs.perdida && juego.tiempo - bs.tFin > 2.4) terminarNivel(false, bs.perdida);
@@ -2949,9 +2975,10 @@
         : `${TEXTOS_BOTAS[n][1]}<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - juego.descartes) * 100))}%</span>`;
       finTitulo.textContent = TEXTOS_BOTAS[n][0];
       finTexto.innerHTML = dato
-        + (n >= ULTIMA_BOTA ? `<br><br>🎉 ¡Terminaste las Botas Navideñas! <span class="dato">¡Feliz Navidad!</span>` : `<br><br>Botas ${n + 1}: ${SIGUIENTE_BOTAS[n + 1]}.`);
-      btnSeguir.textContent = n >= ULTIMA_BOTA ? "Jugar otra vez" : "Siguientes botas";
-      btnSeguir.onclick = () => empezarBotas(n >= ULTIMA_BOTA ? 1 : n + 1);
+        + (n === BOTAS_PARA_MUNECO ? `<br><br>⛄ ¡Desbloqueaste el <span class="dato">Muñeco de Nieve</span>! (lo encuentras en el menú)` : "")
+        + (n >= ULTIMA_BOTA ? `<br><br>🎉 ¡Terminaste las Botas Navideñas!` : `<br><br>Botas ${n + 1}: ${SIGUIENTE_BOTAS[n + 1]}.`);
+      btnSeguir.textContent = n >= ULTIMA_BOTA ? "Ir al muñeco de nieve" : "Siguientes botas";
+      btnSeguir.onclick = () => n >= ULTIMA_BOTA ? empezarMuneco(1) : empezarBotas(n + 1);
     } else {
       sonidos.perder();
       const m = MOTIVOS_BOTAS[motivo];
@@ -2960,6 +2987,636 @@
       else { finTitulo.textContent = "Se acabaron los lanzamientos"; finTexto.innerHTML = `Llenaste <span class="dato">${botasLlenas()} de ${botasMeta()}</span> botas. ¡Inténtalo otra vez!`; }
       btnSeguir.textContent = "Reintentar";
       btnSeguir.onclick = () => empezarBotas(n);
+    }
+    mostrarFin(gano ? 200 : 700);
+  }
+
+  // ------------------------------------------------------------------ Modo Muñeco de Nieve
+  // Se arma el muñeco pieza por pieza, en orden: bolas de nieve y luego sus accesorios.
+  const BOLAS = ["base", "cuerpo", "cabeza"];
+  const COMPLETO = ["base", "cuerpo", "cabeza", "nariz", "sombrero", "bufanda"];
+  const COLORES_BUFANDA = [["#e83b3b", "#ffffff"], ["#3fa0ff", "#ffffff"], ["#2fa54a", "#ffd23f"], ["#b05cff", "#ff7ad1"], ["#ffd23f", "#e83b3b"]];
+  const SOMBREROS = ["copa", "gorro", "boina"];
+  const MUNECOS = {
+    1:  { tiros: 8,  munecos: 1, piezas: BOLAS, titulo: "¡ARMA EL MUÑECO!", gana: "¡QUÉ BONITO MUÑECO!" },
+    2:  { tiros: 10, munecos: 1, piezas: [...BOLAS, "nariz", "sombrero"], titulo: "¡NARIZ Y SOMBRERO!", gana: "¡QUÉ ELEGANTE!" },
+    3:  { tiros: 11, munecos: 1, piezas: COMPLETO, titulo: "¡CON TODO Y BUFANDA!", gana: "¡MUÑECO COMPLETO!" },
+    4:  { tiros: 11, munecos: 2, piezas: BOLAS, titulo: "¡DOS MUÑECOS!", gana: "¡DOS AMIGOS DE NIEVE!" },
+    5:  { tiros: 14, munecos: 1, piezas: COMPLETO, reno: true, titulo: "¡CUIDA LA ZANAHORIA!", gana: "¡EL RENO NO PUDO!" },
+    6:  { tiros: 13, munecos: 1, piezas: COMPLETO, ventisca: 10, titulo: "¡VENTISCA!", gana: "¡CONTRA EL VIENTO!" },
+    7:  { tiros: 18, munecos: 2, piezas: [...BOLAS, "sombrero", "bufanda"], titulo: "¡CADA QUIEN SU ESTILO!", gana: "¡QUÉ ESTILO!" },
+    8:  { tiros: 17, munecos: 1, piezas: [...COMPLETO, "botones", "brazos"], piedras: 0.25, titulo: "¡SIN PIEDRAS!", gana: "¡MUÑECO DE LUJO!" },
+    9:  { tiros: 20, munecos: 2, piezas: [...BOLAS, "nariz"], reno: true, titulo: "¡DOS ZANAHORIAS!", gana: "¡LE GANASTE AL RENO!" },
+    10: { tiros: 17, munecos: 1, piezas: COMPLETO, reno: true, ventisca: 10, titulo: "¡RENO Y VENTISCA!", gana: "¡AGUANTÓ TODO!" },
+    11: { tiros: 14, munecos: 1, piezas: COMPLETO, apagon: true, titulo: "¡DE NOCHE!", gana: "¡A OSCURAS Y TODO!" },
+    12: { tiros: 24, munecos: 2, piezas: COMPLETO, ventisca: 9, titulo: "¡DOS MUÑECOS EN LA VENTISCA!", gana: "¡PAREJA DE NIEVE!" },
+    13: { tiros: 28, munecos: 2, piezas: [...BOLAS, "nariz", "sombrero"], reno: true, piedras: 0.2, titulo: "¡RENO Y PIEDRAS!", gana: "¡BIEN DEFENDIDOS!" },
+    14: { tiros: 18, munecos: 3, piezas: [...BOLAS, "nariz"], escala: 0.7, titulo: "¡TRES MUÑEQUITOS!", gana: "¡FAMILIA DE NIEVE!" },
+    15: { tiros: 36, munecos: 2, piezas: [...COMPLETO, "botones"], reno: true, ventisca: 8, piedras: 0.12, fuegos: true,
+          titulo: "¡EL GRAN MUÑECO!", gana: "¡FELIZ NAVIDAD!" },
+  };
+  const ULTIMO_MUNECO = 15;
+  const NOMBRE_PIEZA = { base: "BASE", cuerpo: "CUERPO", cabeza: "CABEZA", nariz: "ZANAHORIA", sombrero: "SOMBRERO", bufanda: "BUFANDA",
+                         botones: "BOTONES", brazos: "BRAZOS", piedra: "PIEDRA" };
+
+  function empezarMuneco(n) {
+    juego.partida = (juego.partida || 0) + 1;
+    const c = MUNECOS[n];
+    juego.modo = "muneco"; juego.nivel = n;
+    juego.cfg = { viento: 0, escala: 1, apagon: false, mueve: null, tamano: "normal", comodin: false, porPiso: false,
+                  gato: false, espejo: false, gira: 0, final: false, paleta: "verde", velLanzador: 0.4, velFuerza: 0.62, ...c, proyectil: "mpieza" };
+    juego.estado = "jugando"; juego.tiempo = 0; juego.faseL = 0; juego.faseF = 0.25; juego.rot = 0;
+    juego.tirosRestantes = c.tiros; juego.tirosUsados = 0; juego.aciertos = 0; juego.descartes = 0;
+    juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
+    juego.estrellas = []; juego.arboles = []; juego.pisos = []; juego.gatos = []; juego.tendederos = [];
+    juego.pinata = null; juego.cena = null; juego.botas = null; juego.memo = null; juego.quema = null; juego.quemado = false;
+    juego.viento = 0; juego.avisoApagon = false; juego.luzVuelve = 0; juego.felizNavidad = false; juego.comodinEnTiro = 0; juego.bombaEnTiro = 0;
+    const xs = { 1: [80], 2: [46, 114], 3: [28, 80, 132] }[c.munecos];
+    const bufandas = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5), sombreros = [...SOMBREROS].sort(() => Math.random() - 0.5);
+    juego.muneco = {
+      lista: xs.map((x, i) => ({ x, s: c.escala || 1, puestas: [], bufanda: bufandas[i], sombrero: sombreros[i % 3], feliz: 0, cae: 0 })),
+      reno: c.reno ? { x: -20, dir: 1, estado: "fuera", t: 3.5, y: 0, vy: 0, paso: 0, zanahoria: false, objetivo: null } : null,
+      tVento: 0, perdida: "", tFin: 0,
+    };
+    juego.proximo = { color: elegirPieza(), bomba: false, comodin: false };
+    ocultarCapas();
+    mensaje(`MUÑECO ${n}`, CX, 70, "#ffd23f", 1.8);
+    mensaje(c.titulo, CX, 80, "#ffffff", 2.6);
+    mensaje("DE ABAJO HACIA ARRIBA", CX, 90, "#bfe3ff", 2.6);
+    if (c.reno) mensaje("¡UN RENO QUIERE LA ZANAHORIA!", CX, 100, "#ffb3a8", 2.8);
+    if (c.ventisca) mensaje("¡EL VIENTO DESVÍA LAS BOLAS!", CX, 110, "#bfe3ff", 2.8);
+    if (c.piedras) mensaje("¡LAS PIEDRAS, LEJOS!", CX, 120, "#ff8a8a", 2.8);
+  }
+
+  // La pieza que le falta a un muñeco (en orden) o null si está completo
+  const siguientePieza = m => juego.cfg.piezas.find(p => !m.puestas.includes(p)) || null;
+  // Las bufandas y sombreros llevan el diseño del muñeco: "bufanda:2", "sombrero:copa"
+  const clavePieza = (m, p) => p === "bufanda" ? `bufanda:${m.bufanda}` : p === "sombrero" ? `sombrero:${m.sombrero}` : p;
+  function elegirPieza() {
+    const mu = juego.muneco, c = juego.cfg;
+    if (c.piedras && juego.tirosUsados >= 1 && juego.proximo && juego.proximo.color !== "piedra" && Math.random() < c.piedras) return "piedra";
+    const faltan = mu.lista.map(m => siguientePieza(m) && clavePieza(m, siguientePieza(m))).filter(Boolean);
+    return faltan.length ? faltan[(Math.random() * faltan.length) | 0] : "base";
+  }
+  const munecoCompleto = m => !siguientePieza(m);
+  const munecosListos = () => juego.muneco.lista.filter(munecoCompleto).length;
+
+  // Dónde va cada pieza
+  function posPieza(m, p) {
+    const s = m.s, base = SUELO + 2 - 16 * s, cuerpo = base - 24 * s, cabeza = cuerpo - 18 * s;
+    switch (p) {
+      case "base": return { x: m.x, y: base, r: 16 * s };
+      case "cuerpo": return { x: m.x, y: cuerpo, r: 12 * s };
+      case "cabeza": return { x: m.x, y: cabeza, r: 9 * s };
+      case "nariz": return { x: m.x + 4 * s, y: cabeza + 1, r: 4 };
+      case "sombrero": return { x: m.x, y: cabeza - 12 * s, r: 5 };
+      case "bufanda": return { x: m.x, y: cabeza + 8 * s, r: 5 };
+      case "botones": return { x: m.x, y: cuerpo, r: 5 };
+      case "brazos": return { x: m.x, y: cuerpo - 3 * s, r: 6 };
+    }
+  }
+  const tolerancia = (m, p) => Math.max(6, posPieza(m, p).r * 0.75);
+  // ¿Dónde caería una pieza en (x, y)? el muñeco cuya siguiente pieza está ahí
+  function destinoPieza(x, y) {
+    for (const m of juego.muneco.lista) {
+      const p = siguientePieza(m); if (!p) continue;
+      const q = posPieza(m, p);
+      if (Math.abs(x - q.x) <= tolerancia(m, p) && Math.abs(y - q.y) <= tolerancia(m, p)) return { m, p };
+    }
+    return null;
+  }
+  // ¿Tocaría un muñeco ya armado (para las piedras)?
+  const sobreMuneco = (x, y) => juego.muneco.lista.find(m => m.puestas.some(p => BOLAS.includes(p) && Math.hypot(x - m.x, y - posPieza(m, p).y) <= posPieza(m, p).r + 3));
+  const renoEn = (x, y) => { const r = juego.muneco.reno; return r && r.estado !== "fuera" && Math.abs(x - r.x) <= 10 && y >= SUELO - 18 + r.y && y <= SUELO + 8 + r.y; };
+
+  function resolverPieza(v) {
+    const mu = juego.muneco, x = Math.round(v.x), y = Math.round(v.y), k = v.color;
+    const caer = (txt, color = "#ff8a8a") => { v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0; if (txt) mensaje(txt, Math.min(W - 34, Math.max(34, x)), Math.max(12, y - 12), color, 1); };
+    if (renoEn(x, y)) { caer("¡CUIDADO CON EL RENO!"); sonidos.fallar(); return; }
+    if (k === "piedra") {
+      const m = sobreMuneco(x, y);
+      if (m) { v.fase = "fin"; m.cae = 0.01; chispas(x, y, "#ffffff", 20); tono(120, 0.3, "triangle", 0.08);
+        perderMuneco("piedra", "¡LA PIEDRA LO DERRUMBÓ!"); return; }
+      caer("¡ESQUIVADA!", "#8affa8"); juego.descartes++; sonidos.esquivada(); return;
+    }
+    const d = destinoPieza(x, y);
+    if (!d) { caer(sobreMuneco(x, y) ? "¡AHÍ NO VA!" : "¡FALLASTE!"); sonidos.fallar(); return; }
+    if (clavePieza(d.m, d.p) !== k) { caer(k.startsWith(d.p) ? "¡ES DEL OTRO MUÑECO!" : `¡LE FALTA ${NOMBRE_PIEZA[d.p]}!`); sonidos.fallar(); return; }
+    d.m.puestas.push(d.p); v.fase = "fin"; juego.aciertos++;
+    const q = posPieza(d.m, d.p);
+    chispas(q.x, q.y, "#ffffff", 12); sonidos.atorar();
+    mensaje(`¡${NOMBRE_PIEZA[d.p]}!`, d.m.x, Math.max(14, q.y - q.r - 8), "#ffffff", 0.8);
+    if (munecoCompleto(d.m)) { d.m.feliz = 1; chispas(d.m.x, q.y, "#ffd23f", 16); }
+    if (mu.lista.every(munecoCompleto)) ganarMuneco();
+    else if (!mu.lista.some(m => siguientePieza(m) && clavePieza(m, siguientePieza(m)) === juego.proximo.color) && juego.proximo.color !== "piedra") prepararSiguiente();
+  }
+
+  function ganarMuneco() {
+    const mu = juego.muneco;
+    mu.tFin = juego.tiempo; juego.estado = "estrella";
+    juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+    sonidos.estrella(); mensaje(juego.cfg.gana, CX, 60, "#ffd23f", 4, true);
+  }
+  function perderMuneco(motivo, texto) {
+    const mu = juego.muneco;
+    mu.perdida = motivo; mu.tFin = juego.tiempo; juego.estado = "munecoPerdido";
+    juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+    mensaje(texto, CX, 60, "#ff8a8a", 3, true); sonidos.fallar();
+  }
+
+  function actualizarMuneco(dt) {
+    const mu = juego.muneco, c = juego.cfg;
+    if (c.ventisca && juego.estado === "jugando") {           // ráfagas que cambian de fuerza y de lado
+      mu.tVento -= dt;
+      if (mu.tVento <= 0) { mu.tVento = azar(2.2, 3.6); const f = Math.round(azar(0.3, 1) * c.ventisca); juego.viento = Math.random() < 0.5 ? -f : f; }
+    }
+    for (const m of mu.lista) { m.feliz = Math.max(0, m.feliz - dt * 0.2); if (m.cae) m.cae += dt; }
+    const r = mu.reno;
+    if (r) {
+      r.paso += dt;
+      if (r.estado === "fuera") { r.t -= dt; if (r.t <= 0 && juego.estado === "jugando") { r.estado = "camina"; r.x = r.dir > 0 ? -16 : W + 16; } }
+      else if (r.estado === "camina") {
+        r.x += r.dir * 28 * dt;
+        const m = mu.lista.find(m => m.puestas.includes("nariz") && !munecoCompleto(m) && Math.abs(r.x - m.x) < 2);   // ya terminado, no se deja
+        if (m && juego.estado === "jugando") { r.estado = "salta"; r.vy = -175; r.objetivo = m; tono(500, 0.08, "triangle", 0.05); }
+        if ((r.dir > 0 && r.x > W + 18) || (r.dir < 0 && r.x < -18)) { r.estado = "fuera"; r.dir *= -1; r.t = azar(3, 5.5); }
+      } else if (r.estado === "salta") {
+        r.vy += 420 * dt; r.y += r.vy * dt;
+        const m = r.objetivo;
+        if (!r.zanahoria && r.y < -30 && m.puestas.includes("nariz")) {
+          m.puestas = m.puestas.filter(p => p !== "nariz"); r.zanahoria = true;
+          mensaje("¡SE LLEVÓ LA ZANAHORIA!", CX, 50, "#ffb3a8", 1.4); tono(700, 0.1, "square", 0.05); tono(900, 0.12, "square", 0.05, 0.1);
+          if (juego.proximo.color !== "piedra") prepararSiguiente();
+        }
+        if (r.y >= 0) { r.y = 0; r.estado = "huye"; }
+      } else if (r.estado === "huye") {
+        r.x += r.dir * 60 * dt;
+        if (r.x > W + 18 || r.x < -18) { r.estado = "fuera"; r.zanahoria = false; r.dir *= -1; r.t = azar(5, 8); }
+      }
+    }
+    if (mu.perdida && juego.tiempo - mu.tFin > 2.4) terminarNivel(false, mu.perdida);
+    if (juego.estado === "estrella" && juego.tiempo - mu.tFin > 3.2) terminarNivel(true);
+  }
+
+  function estadoMiraMuneco(x, y) {
+    const k = juego.proximo.color;
+    if (renoEn(x, y)) return "estorbo";
+    if (k === "piedra") return sobreMuneco(x, y) || destinoPieza(x, y) ? "estorbo" : null;
+    const d = destinoPieza(x, y);
+    if (d) return clavePieza(d.m, d.p) === k ? "bien" : "estorbo";
+    return null;
+  }
+
+  // ---- dibujo
+  function dibujarBola(x, y, r) {
+    x = Math.round(x); y = Math.round(y); r = Math.round(r);
+    for (let dy = -r; dy <= r; dy++) {
+      const w = Math.round(Math.sqrt(r * r - dy * dy));
+      px("#9fb0cc", x - w, y + dy, w * 2 + 1, 1);
+      px(dy < r * 0.3 ? "#ffffff" : "#e4ecf8", x - w, y + dy, Math.max(1, w * 2 - 1), 1);
+    }
+    px("#ffffff", x - Math.round(r * 0.5), y - Math.round(r * 0.5), 2, 2);
+  }
+  // Pinta una pieza (también sirve para el lanzador y para la guía transparente)
+  function dibujarPieza(k, x, y, s = 1) {
+    const [tipo, variante] = k.split(":");
+    x = Math.round(x); y = Math.round(y);
+    switch (tipo) {
+      case "base": dibujarBola(x, y, 16 * s); break;
+      case "cuerpo": dibujarBola(x, y, 12 * s); break;
+      case "cabeza": dibujarBola(x, y, 9 * s); break;
+      case "nariz": px("#e8701a", x - 3, y - 1, 5, 2); px("#ff9a3c", x - 3, y - 1, 3, 1); px("#e8701a", x + 2, y, 2, 1); px("#2fa54a", x - 4, y - 2, 1, 2); break;
+      case "botones": for (let i = -1; i <= 1; i++) px("#1a1a20", x - 1, y + i * Math.round(5 * s) - 1, 2, 2); break;
+      case "brazos": {
+        const a = Math.round(11 * s);
+        for (let i = 0; i < 8; i++) { px("#6a4220", x - a - i, y - (i >> 1), 1, 1); px("#6a4220", x + a + i, y - (i >> 1), 1, 1); }
+        px("#6a4220", x - a - 6, y - 5, 1, 2); px("#6a4220", x + a + 6, y - 5, 1, 2); break;
+      }
+      case "piedra": px("#4a4a58", x - 4, y - 3, 8, 6); px("#6a6a78", x - 3, y - 3, 4, 2); px("#2a2a34", x + 1, y + 1, 3, 2); px("#4a4a58", x - 3, y + 3, 6, 1); break;
+      case "bufanda": {
+        const [c1, c2] = COLORES_BUFANDA[+variante];
+        const w = Math.round(9 * s) + 2;
+        px(c1, x - w, y - 2, w * 2, 4); for (let i = -w; i < w; i += 4) px(c2, x + i, y - 2, 1, 4);
+        px(c1, x + 2, y + 2, 4, 7); px(c2, x + 2, y + 5, 4, 1); px(c1, x + 2, y + 9, 1, 1); px(c1, x + 5, y + 9, 1, 1); break;
+      }
+      case "sombrero":
+        if (variante === "copa") { px("#1a1a20", x - 9, y + 3, 18, 2); px("#1a1a20", x - 6, y - 7, 12, 10); px("#e83b3b", x - 6, y, 12, 2); px("#3a3a44", x - 5, y - 7, 2, 7); }
+        else if (variante === "gorro") { px("#e83b3b", x - 7, y - 1, 14, 4); px("#e83b3b", x - 5, y - 5, 10, 4); px("#e83b3b", x - 2, y - 8, 6, 3); px("#e83b3b", x + 3, y - 9, 3, 3);
+          px("#ffffff", x - 8, y + 2, 16, 3); px("#ffffff", x + 5, y - 11, 3, 3); }
+        else { px("#2fa54a", x - 8, y + 1, 16, 3); px("#2fa54a", x - 6, y - 2, 12, 3); px("#1e7a3a", x - 6, y + 3, 12, 1); px("#1e7a3a", x, y - 4, 2, 2); }
+        break;
+    }
+  }
+  function dibujarMuneco(m) {
+    const s = m.s;
+    if (m.cae) {                                             // derrumbado: un montón de nieve
+      const t = Math.min(1, m.cae * 2);
+      for (let i = 0; i < 5; i++) dibujarBola(m.x - 14 * s + i * 7 * s, SUELO + 2 - 5 * s + (i % 2) * 2, (7 - t * 2) * s);
+      return;
+    }
+    const orden = ["base", "cuerpo", "botones", "brazos", "cabeza", "bufanda", "nariz", "sombrero"];
+    for (const p of orden) {
+      if (!m.puestas.includes(p)) continue;
+      const q = posPieza(m, p);
+      dibujarPieza(clavePieza(m, p), q.x, q.y, s);
+      if (p === "cabeza") {                                  // cara
+        px("#1a1a20", q.x - Math.round(3 * s), q.y - Math.round(3 * s), 2, 2); px("#1a1a20", q.x + Math.round(2 * s), q.y - Math.round(3 * s), 2, 2);
+        const sonrie = munecoCompleto(m) || juego.estado === "estrella";
+        for (let i = -2; i <= 2; i++) px("#1a1a20", q.x + i * 2 - 1, q.y + Math.round(4 * s) - (sonrie && Math.abs(i) === 2 ? 1 : 0), 1, 1);
+      }
+    }
+    // Guía: la siguiente pieza, transparente y parpadeando
+    const p = siguientePieza(m);
+    if (p && juego.estado === "jugando") {
+      const q = posPieza(m, p);
+      ctx.globalAlpha = 0.25 + 0.2 * Math.sin(juego.tiempo * 5);
+      dibujarPieza(clavePieza(m, p), q.x, q.y, s);
+      ctx.globalAlpha = 1;
+    }
+  }
+  function dibujarReno(r) {
+    if (r.estado === "fuera") return;
+    const x = Math.round(r.x), y = Math.round(SUELO + 6 + r.y), d = r.dir, paso = Math.floor(r.paso * 8) % 2;
+    const c = "#9a6a3a", o = "#6a4220", claro = "#d8b088";
+    px(c, x - 8, y - 12, 15, 7); px(claro, x - 6, y - 7, 11, 2);                 // cuerpo
+    for (const [lx, a] of [[-7, paso], [-4, 1 - paso], [3, paso], [6, 1 - paso]]) px(o, x + lx * d, y - 5, 1, 5 - a);   // patas
+    const cx = x + 8 * d;
+    px(c, cx - 2, y - 18, 5, 7); px(c, cx + (d > 0 ? 2 : -4), y - 16, 3, 3);   // cuello y cabeza
+    px("#1a1a20", cx + (d > 0 ? 4 : -4), y - 16, 1, 1);                         // nariz
+    px("#000", cx + (d > 0 ? 1 : -1), y - 17, 1, 1);                            // ojo
+    px(o, cx - 2, y - 22, 1, 4); px(o, cx - 3, y - 23, 1, 2); px(o, cx - 1, y - 23, 1, 1);   // astas
+    px(o, cx + 2, y - 22, 1, 4); px(o, cx + 3, y - 23, 1, 2); px(o, cx + 1, y - 23, 1, 1);
+    px(c, x - 9 * d, y - 12, 2, 2);                                              // colita
+    if (r.zanahoria) { px("#e8701a", cx + (d > 0 ? 4 : -7), y - 15, 4, 1); px("#2fa54a", cx + (d > 0 ? 8 : -8), y - 16, 1, 2); }
+  }
+  function dibujarEscenaMuneco() {
+    const mu = juego.muneco;
+    for (const m of mu.lista) dibujarMuneco(m);
+    if (mu.reno) dibujarReno(mu.reno);
+  }
+
+  const TEXTOS_MUNECO = {
+    1: "Tres bolas bien acomodadas: base, cuerpo y cabeza.", 2: "Con su nariz de zanahoria y su sombrero.", 3: "Con bufanda para el frío.",
+    4: "Dos muñecos, uno al lado del otro.", 5: "El reno se quedó con las ganas de la zanahoria.", 6: "Ni la ventisca lo pudo tirar.",
+    7: "Cada muñeco con su sombrero y su bufanda.", 8: "Con botones, brazos de ramita y sin una sola piedra.", 9: "Dos narices a salvo del reno.",
+    10: "Aguantó el reno y la ventisca.", 11: "Lo armaste casi a ciegas.", 12: "Dos muñecos completos en plena ventisca.",
+    13: "Ni el reno ni las piedras pudieron con ellos.", 14: "Tres muñequitos chiquitos.", 15: "El gran muñeco de nieve, con todo y su amigo.",
+  };
+  const MOTIVOS_MUNECO = {
+    piedra: ["¡La piedra lo derrumbó!", "Las piedras hay que <span class=\"dato\">fallarlas</span>: lánzalas lejos de los muñecos."],
+  };
+  function terminarMuneco(gano, motivo = "") {
+    juego.estado = gano ? "completado" : "perdido";
+    btnMenu.hidden = true;
+    const n = juego.nivel;
+    if (gano) {
+      if (n > recordMuneco) { recordMuneco = n; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordMuneco", recordMuneco); } catch (_) {} }
+      const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - juego.descartes) * 100));
+      finTitulo.textContent = n >= ULTIMO_MUNECO ? "¡Feliz Navidad!" : `¡Muñeco ${n} listo!`;
+      finTexto.innerHTML = `${TEXTOS_MUNECO[n]}<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span>`
+        + (n === MUNECOS_PARA_LUCES ? `<br><br>💡 ¡Desbloqueaste las <span class="dato">Luces de Navidad</span>! (las encuentras en el menú)` : "")
+        + (n >= ULTIMO_MUNECO ? `<br><br>⛄ ¡Terminaste los ${ULTIMO_MUNECO} muñecos de nieve!` : `<br><br>Muñeco ${n + 1}: ${MUNECOS[n + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`);
+      btnSeguir.textContent = n >= ULTIMO_MUNECO ? "Ir a las luces" : "Siguiente muñeco";
+      btnSeguir.onclick = () => n >= ULTIMO_MUNECO ? empezarLuces(1) : empezarMuneco(n + 1);
+    } else {
+      sonidos.perder();
+      const m = MOTIVOS_MUNECO[motivo];
+      if (m) { finTitulo.textContent = m[0]; finTexto.innerHTML = m[1] + " ¡Inténtalo otra vez!"; }
+      else { finTitulo.textContent = "Se acabaron las bolas de nieve";
+        finTexto.innerHTML = `Terminaste <span class="dato">${munecosListos()} de ${juego.muneco.lista.length}</span> muñecos. Sigue la guía transparente: muestra la pieza que toca. ¡Inténtalo otra vez!`; }
+      btnSeguir.textContent = "Reintentar";
+      btnSeguir.onclick = () => empezarMuneco(n);
+    }
+    mostrarFin(gano ? 200 : 700);
+  }
+
+  // ------------------------------------------------------------------ Modo Luces de Navidad
+  // Se lanzan series de luces a la casa (o focos LED a las series grandes). Con lluvia hay que esperar.
+  const LINEAS = {
+    techoIzq: { a: [17, 117], b: [78, 64], comba: 2 },
+    techoDer: { a: [82, 64], b: [143, 117], comba: 2 },
+    canaleta: { a: [20, 124], b: [140, 124], comba: 5 },
+    ventanaIzq: { a: [30, 134], b: [58, 134], comba: 3 },
+    ventanaDer: { a: [102, 134], b: [130, 134], comba: 3 },
+    puerta: { a: [66, 162], b: [94, 162], comba: 3 },
+    cerca: { a: [6, 197], b: [154, 197], comba: 4 },
+  };
+  const COLOR_SERIE = { multi: null, rojo: "#ff4a4a", verde: "#4dff6a", azul: "#4ab8ff", amarillo: "#ffe14d", rosa: "#ff7ad1" };
+  const MULTI = ["#ff4a4a", "#4dff6a", "#4ab8ff", "#ffe14d", "#ff7ad1"];
+  const LUCES = {
+    1:  { tiros: 8,  lineas: ["techoIzq", "techoDer", "canaleta"], titulo: "¡3 SERIES A LA CASA!", gana: "¡QUÉ CASA TAN BONITA!" },
+    2:  { tiros: 10, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], titulo: "¡4 SERIES!", gana: "¡CASA ILUMINADA!" },
+    3:  { tiros: 10, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 2, titulo: "¡COMPLETA LOS FOCOS LED!", gana: "¡SE ENCENDIERON!" },
+    4:  { tiros: 10, lineas: ["techoIzq", "techoDer", "canaleta"], lluvia: true, titulo: "¡SI LLUEVE, ESPERA!", gana: "¡SIN CORTOCIRCUITOS!" },
+    5:  { tiros: 11, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], colores: true, titulo: "¡CADA SERIE A SU COLOR!", gana: "¡CASA DE COLORES!" },
+    6:  { tiros: 15, led: true, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], huecos: 2, colores: true, titulo: "¡LED DEL MISMO COLOR!", gana: "¡SE ENCENDIERON!" },
+    7:  { tiros: 11, lineas: ["techoIzq", "techoDer", "ventanaIzq", "ventanaDer"], ventisca: 9, titulo: "¡HACE MUCHO VIENTO!", gana: "¡CONTRA EL VIENTO!" },
+    8:  { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 3, lluvia: true, titulo: "¡LED Y LLUVIA!", gana: "¡SE ENCENDIERON!" },
+    9:  { tiros: 13, lineas: ["techoIzq", "techoDer", "canaleta", "puerta"], colores: true, lluvia: true, titulo: "¡COLORES Y LLUVIA!", gana: "¡CASA DE COLORES!" },
+    10: { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 3, fundidos: 0.25, titulo: "¡OJO CON LOS FUNDIDOS!", gana: "¡SE ENCENDIERON!" },
+    11: { tiros: 12, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], apagon: true, titulo: "¡DE NOCHE!", gana: "¡LA CASA BRILLA!" },
+    12: { tiros: 20, led: true, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], huecos: 2, ventisca: 8, fundidos: 0.2, titulo: "¡VIENTO Y FUNDIDOS!", gana: "¡SE ENCENDIERON!" },
+    13: { tiros: 14, lineas: ["techoIzq", "techoDer", "canaleta", "ventanaIzq", "ventanaDer"], lluvia: true, ventisca: 7, titulo: "¡TORMENTA NAVIDEÑA!", gana: "¡SIN CORTOCIRCUITOS!" },
+    14: { tiros: 24, led: true, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], huecos: 3, colores: true, lluvia: true, fundidos: 0.15, titulo: "¡EL GRAN RETO LED!", gana: "¡SE ENCENDIERON!" },
+    15: { tiros: 18, lineas: ["techoIzq", "techoDer", "canaleta", "ventanaIzq", "ventanaDer", "puerta"], colores: true, lluvia: true, ventisca: 6, fuegos: true,
+          titulo: "¡LA CASA MÁS BONITA!", gana: "¡FELIZ NAVIDAD!" },
+  };
+  const ULTIMA_LUZ = 15;
+  const MUNECOS_PARA_LUCES = 7;          // terminar el muñeco 7 desbloquea las luces
+  const BOTAS_PARA_MUNECO = 7;           // terminar las botas 7 desbloquea el muñeco de nieve
+
+  // Punto a lo largo de una línea (t de 0 a 1), con su comba
+  const puntoLinea = (L, t) => ({ x: L.a[0] + (L.b[0] - L.a[0]) * t, y: L.a[1] + (L.b[1] - L.a[1]) * t + Math.sin(Math.PI * t) * L.comba });
+  function distLinea(L, x, y) {
+    let mejor = 1e9;
+    for (let i = 0; i <= 20; i++) { const p = puntoLinea(L, i / 20); mejor = Math.min(mejor, Math.hypot(x - p.x, y - p.y)); }
+    return mejor;
+  }
+
+  function empezarLuces(n) {
+    juego.partida = (juego.partida || 0) + 1;
+    const c = LUCES[n];
+    juego.modo = "luces"; juego.nivel = n;
+    juego.cfg = { viento: 0, escala: 1, apagon: false, mueve: null, tamano: "normal", comodin: false, porPiso: false,
+                  gato: false, espejo: false, gira: 0, final: false, paleta: "verde", velLanzador: 0.4, velFuerza: 0.62, ...c, proyectil: c.led ? "led" : "serie" };
+    juego.estado = "jugando"; juego.tiempo = 0; juego.faseL = 0; juego.faseF = 0.25; juego.rot = 0;
+    juego.tirosRestantes = c.tiros; juego.tirosUsados = 0; juego.aciertos = 0; juego.descartes = 0;
+    juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
+    juego.estrellas = []; juego.arboles = []; juego.pisos = []; juego.gatos = []; juego.tendederos = [];
+    juego.pinata = null; juego.cena = null; juego.botas = null; juego.memo = null; juego.muneco = null; juego.quema = null; juego.quemado = false;
+    juego.viento = 0; juego.avisoApagon = false; juego.luzVuelve = 0; juego.felizNavidad = false; juego.comodinEnTiro = 0; juego.bombaEnTiro = 0;
+    const colores = ["rojo", "verde", "azul", "amarillo", "rosa"].sort(() => Math.random() - 0.5);
+    const lineas = c.lineas.map((nombre, i) => {
+      const L = { nombre, ...LINEAS[nombre], color: c.colores ? colores[i % colores.length] : "multi", puesta: !!c.led, encendida: false, focos: [] };
+      if (c.led) {                                       // serie grande con focos; algunos huecos vacíos
+        const largo = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), cuantos = Math.max(4, Math.round(largo / 11));
+        const vacios = [...Array(cuantos).keys()].sort(() => Math.random() - 0.5).slice(0, c.huecos);
+        L.focos = Array.from({ length: cuantos }, (_, k) => ({ t: (k + 0.5) / cuantos, lleno: !vacios.includes(k) }));
+      }
+      return L;
+    });
+    juego.luces = { lineas, clima: { fase: "despejado", t: azar(4, 5.5) }, tVento: 0, perdida: "", tFin: 0, gotas: [], rayo: 0 };
+    juego.proximo = { color: elegirLuz(), bomba: false, comodin: false };
+    ocultarCapas();
+    mensaje(`LUCES ${n}`, CX, 30, "#ffd23f", 1.8);
+    mensaje(c.titulo, CX, 40, "#ffffff", 2.6);
+    mensaje(c.led ? "LANZA LOS FOCOS A LOS HUECOS" : "LANZA CADA SERIE A SU LUGAR", CX, 50, "#bfe3ff", 2.8);
+    if (c.lluvia) mensaje("¡CON LLUVIA NO SE CONECTA!", CX, 60, "#ff8a8a", 2.8);
+    if (c.fundidos) mensaje("¡LOS FOCOS FUNDIDOS, LEJOS!", CX, 70, "#ff8a8a", 2.8);
+  }
+
+  // Lo que sigue: una serie (o un foco) de un color que todavía haga falta, o un foco fundido
+  function elegirLuz() {
+    const lu = juego.luces, c = juego.cfg;
+    if (c.fundidos && juego.tirosUsados >= 1 && juego.proximo && juego.proximo.color !== "fundido" && Math.random() < c.fundidos) return "fundido";
+    const faltan = lu.lineas.filter(L => c.led ? L.focos.some(f => !f.lleno) : !L.puesta).map(L => L.color);
+    return faltan.length ? faltan[(Math.random() * faltan.length) | 0] : "multi";
+  }
+  const lineasListas = () => juego.luces.lineas.filter(L => L.encendida).length;
+  const lucesCompletas = () => juego.luces.lineas.every(L => L.encendida);
+  const lloviendo = () => juego.cfg.lluvia && juego.luces.clima.fase === "lluvia";
+  const peligroLluvia = () => juego.cfg.lluvia && juego.luces.clima.fase !== "despejado";
+
+  // ¿Qué hay en (x, y)? { L, foco } del objetivo más cercano
+  function destinoLuz(x, y) {
+    const lu = juego.luces;
+    if (juego.cfg.led) {
+      let mejor = null;
+      for (const L of lu.lineas) for (const f of L.focos) {
+        if (f.lleno) continue;
+        const p = puntoLinea(L, f.t), d = Math.hypot(x - p.x, y - p.y);
+        if (d <= 8 && (!mejor || d < mejor.d)) mejor = { L, foco: f, d };
+      }
+      return mejor;
+    }
+    let mejor = null;
+    for (const L of lu.lineas) { const d = distLinea(L, x, y); if (d <= 7 && (!mejor || d < mejor.d)) mejor = { L, d }; }
+    return mejor;
+  }
+
+  function resolverLuz(v) {
+    const x = Math.round(v.x), y = Math.round(v.y), k = v.color, c = juego.cfg;
+    const caer = (txt, color = "#ff8a8a") => { v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0; if (txt) mensaje(txt, Math.min(W - 36, Math.max(36, x)), Math.max(12, y - 12), color, 1); };
+    const d = destinoLuz(x, y);
+    if (k === "fundido") {
+      if (d) { v.fase = "fin"; d.foco.lleno = true; d.foco.fundido = true; const p = puntoLinea(d.L, d.foco.t);
+        chispas(p.x, p.y, "#ffffff", 14); chispas(p.x, p.y, "#ffd23f", 10); perderLuces("fundido", "¡FOCO FUNDIDO! LA SERIE NO PRENDE"); return; }
+      caer("¡BIEN, FUERA EL FUNDIDO!", "#8affa8"); juego.descartes++; sonidos.esquivada(); return;
+    }
+    if (!d) { caer("¡FALLASTE!"); sonidos.fallar(); return; }
+    if (d.L.encendida || (!c.led && d.L.puesta)) { caer("¡YA ESTÁ PUESTA!"); sonidos.fallar(); return; }
+    if (lloviendo()) {                                   // conectar luces con lluvia: ¡peligro!
+      v.fase = "fin"; const p = c.led ? puntoLinea(d.L, d.foco.t) : { x, y };
+      for (let i = 0; i < 4; i++) chispas(p.x + azar(-6, 6), p.y + azar(-4, 4), i % 2 ? "#ffffff" : "#bfe3ff", 10);
+      perderLuces("lluvia", "¡CORTOCIRCUITO!"); mensaje("CON LLUVIA HAY QUE ESPERAR", CX, 40, "#bfe3ff", 3, true); return;
+    }
+    if (c.colores && d.L.color !== k) { caer("¡ES DE OTRO COLOR!"); sonidos.fallar(); return; }
+    v.fase = "fin"; juego.aciertos++;
+    if (c.led) {
+      d.foco.lleno = true; d.foco.color = k; const p = puntoLinea(d.L, d.foco.t);
+      chispas(p.x, p.y, "#fff4b8", 8); sonidos.atorar();
+      if (d.L.focos.every(f => f.lleno)) encender(d.L);
+      else mensaje("¡CLIC!", Math.round(p.x), Math.max(12, Math.round(p.y) - 10), "#ffffff", 0.6);
+    } else {
+      d.L.puesta = true; d.L.tPuesta = juego.tiempo; sonidos.atorar();
+      encender(d.L);
+    }
+    if (lucesCompletas()) ganarLuces();
+    else if (!juego.luces.lineas.some(L => !L.encendida && L.color === juego.proximo.color) && juego.proximo.color !== "fundido") prepararSiguiente();
+  }
+  function encender(L) {
+    L.encendida = true; L.tEncendida = juego.tiempo;
+    const m = puntoLinea(L, 0.5);
+    for (let i = 0; i <= 10; i++) { const p = puntoLinea(L, i / 10); chispas(p.x, p.y, COLOR_SERIE[L.color] || MULTI[i % 5], 3); }
+    tono(784, 0.08, "square", 0.05); tono(1047, 0.08, "square", 0.05, 0.08); tono(1319, 0.14, "square", 0.05, 0.16);
+    mensaje("¡SE ENCENDIÓ!", Math.round(m.x), Math.max(12, Math.round(m.y) - 10), "#fff4b8", 0.9);
+  }
+
+  function ganarLuces() {
+    const lu = juego.luces;
+    lu.tFin = juego.tiempo; juego.estado = "estrella";
+    juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+    sonidos.estrella(); mensaje(juego.cfg.gana, CX, 30, "#ffd23f", 4, true);
+  }
+  function perderLuces(motivo, texto) {
+    const lu = juego.luces;
+    lu.perdida = motivo; lu.tFin = juego.tiempo; juego.estado = "lucesPerdidas";
+    juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+    mensaje(texto, CX, 30, "#ff8a8a", 3, true); sonidos.fallar();
+  }
+
+  function actualizarLuces(dt) {
+    const lu = juego.luces, c = juego.cfg, cl = lu.clima;
+    if (c.ventisca && juego.estado === "jugando") {
+      lu.tVento -= dt;
+      if (lu.tVento <= 0) { lu.tVento = azar(2.2, 3.6); const f = Math.round(azar(0.3, 1) * c.ventisca); juego.viento = Math.random() < 0.5 ? -f : f; }
+    }
+    if (c.lluvia) {                                       // despejado → nubes (aviso) → lluvia → despejado
+      cl.t -= dt;
+      if (cl.t <= 0) {
+        if (cl.fase === "despejado") { cl.fase = "nubes"; cl.t = 1.6; mensaje("¡SE ESTÁ NUBLANDO!", CX, 30, "#bfe3ff", 1.4); }
+        else if (cl.fase === "nubes") { cl.fase = "lluvia"; cl.t = azar(3.2, 4.4); mensaje("¡LLUEVE! ESPERA", CX, 30, "#8fd3f5", 1.6); tono(220, 0.3, "triangle", 0.04); }
+        else { cl.fase = "despejado"; cl.t = azar(4.5, 6.5); mensaje("¡YA PASÓ LA LLUVIA!", CX, 30, "#8affa8", 1.4); }
+      }
+      if (cl.fase === "lluvia") for (let i = 0; i < 4; i++) lu.gotas.push({ x: azar(-10, W + 10), y: azar(-10, 20), v: azar(160, 220) });
+      if (cl.fase === "lluvia" && Math.random() < dt * 0.25) lu.rayo = 0.25;
+    }
+    lu.rayo = Math.max(0, lu.rayo - dt);
+    for (const g of lu.gotas) { g.y += g.v * dt; g.x += (juego.viento * 3 - 20) * dt; }
+    lu.gotas = lu.gotas.filter(g => g.y < SUELO + 20);
+    if (lu.perdida && juego.tiempo - lu.tFin > 2.4) terminarNivel(false, lu.perdida);
+    if (juego.estado === "estrella" && juego.tiempo - lu.tFin > 3.4) terminarNivel(true);
+  }
+
+  function estadoMiraLuces(x, y) {
+    const k = juego.proximo.color, d = destinoLuz(x, y);
+    if (!d) return null;
+    if (k === "fundido") return "estorbo";
+    if (peligroLluvia()) return "estorbo";
+    if (d.L.encendida || (!juego.cfg.led && d.L.puesta)) return "estorbo";
+    if (juego.cfg.colores && d.L.color !== k) return "estorbo";
+    return "bien";
+  }
+
+  // ---- dibujo
+  const capaCasa = crearCapa(g => {
+    // pared de tablas
+    for (let y = 120; y < SUELO + 2; y++) p2(g, (y >> 2) % 2 ? "#c8b48a" : "#bba67c", 22, y, 116, 1);
+    p2(g, "#8a7650", 22, 120, 1, SUELO - 118); p2(g, "#8a7650", 137, 120, 1, SUELO - 118);
+    // techo
+    for (let y = 62; y < 122; y++) {
+      const hw = Math.round((y - 62) / 58 * 66);
+      p2(g, "#7a2a2a", 80 - hw, y, hw * 2, 1);
+      if ((y - 62) % 6 === 0) for (let x = 80 - hw; x < 80 + hw; x += 2) p2(g, "#5a1a1a", x, y);
+    }
+    p2(g, "#4a1414", 13, 120, 134, 3);
+    // nieve sobre el techo
+    for (let y = 62; y < 120; y++) { const hw = Math.round((y - 62) / 58 * 66); p2(g, "#ffffff", 80 - hw - 1, y - 1, 3, 1); p2(g, "#ffffff", 80 + hw - 2, y - 1, 3, 1); }
+    // chimenea
+    p2(g, "#9a4230", 104, 66, 12, 24); p2(g, "#b0503a", 104, 66, 12, 3); p2(g, "#ffffff", 103, 64, 14, 2);
+    // ventanas con luz cálida
+    for (const vx of [32, 104]) {
+      p2(g, "#f4f1e8", vx - 2, 136, 28, 24); p2(g, "#ffd27a", vx, 138, 24, 20); p2(g, "#ffb84a", vx, 150, 24, 8);
+      p2(g, "#f4f1e8", vx + 11, 138, 2, 20); p2(g, "#f4f1e8", vx, 147, 24, 2);
+    }
+    // puerta con corona
+    p2(g, "#5a3416", 68, 164, 24, 40); p2(g, "#7a4a22", 70, 166, 20, 38); p2(g, "#ffd23f", 86, 184, 2, 2);
+    for (let a = 0; a < 20; a++) { const an = a / 20 * Math.PI * 2; p2(g, a % 4 ? "#2fa54a" : "#e83b3b", Math.round(80 + Math.cos(an) * 5), Math.round(176 + Math.sin(an) * 5), 2, 2); }
+    // escalón y arbustos
+    p2(g, "#9a9aa8", 64, SUELO, 32, 3);
+    for (const bx of [12, 148]) for (let dy = -8; dy <= 0; dy++) { const w = Math.round(Math.sqrt(64 - dy * dy)); p2(g, "#1e6a34", bx - w, SUELO + dy, w * 2, 1); }
+    // cerca de madera (adelante)
+    for (let x = 4; x < 156; x += 8) { p2(g, "#e8e0d0", x, 196, 4, 14); p2(g, "#e8e0d0", x + 1, 194, 2, 2); }
+    p2(g, "#d0c8b8", 4, 200, 152, 2); p2(g, "#d0c8b8", 4, 206, 152, 2);
+  });
+
+  function dibujarSerie(L, encendida, faltaGuia) {
+    const pasos = 26;
+    for (let i = 0; i <= pasos; i++) { const p = puntoLinea(L, i / pasos); px("#1e4a2a", Math.round(p.x), Math.round(p.y), 1, 1); }
+    const n = 14;
+    for (let i = 0; i <= n; i++) {
+      const p = puntoLinea(L, i / n), col = COLOR_SERIE[L.color] || MULTI[i % 5];
+      const on = encendida && Math.sin(juego.tiempo * 6 + i * 1.7) > -0.5;
+      px(on ? col : "#3a3a44", Math.round(p.x), Math.round(p.y) + 1, 2, 2);
+      if (on) { ctx.globalAlpha = 0.3; px(col, Math.round(p.x) - 1, Math.round(p.y), 4, 4); ctx.globalAlpha = 1; }
+    }
+  }
+  function dibujarGuia(L) {                               // línea punteada donde va la serie
+    const parpadeo = Math.floor(juego.tiempo * 3) % 2, col = COLOR_SERIE[L.color] || "#ffffff";
+    for (let i = 0; i <= 24; i++) if ((i + parpadeo) % 2) { const p = puntoLinea(L, i / 24); px(col, Math.round(p.x), Math.round(p.y), 1, 1); }
+  }
+  function dibujarSerieLed(L) {
+    const pasos = 30;
+    for (let i = 0; i <= pasos; i++) { const p = puntoLinea(L, i / pasos); px("#1e4a2a", Math.round(p.x), Math.round(p.y), 1, 2); }
+    L.focos.forEach((f, i) => {
+      const p = puntoLinea(L, f.t), x = Math.round(p.x), y = Math.round(p.y);
+      const col = COLOR_SERIE[L.color] || MULTI[i % 5];
+      px("#2a2a30", x - 1, y, 3, 2);                         // casquillo
+      if (!f.lleno) {                                        // hueco vacío: un anillo del color que le toca
+        if (Math.floor(juego.tiempo * 3) % 2) { px(juego.cfg.colores ? col : "#ffffff", x - 2, y + 2, 5, 1); px(juego.cfg.colores ? col : "#ffffff", x - 2, y + 2, 1, 4); px(juego.cfg.colores ? col : "#ffffff", x + 2, y + 2, 1, 4); px(juego.cfg.colores ? col : "#ffffff", x - 2, y + 6, 5, 1); }
+        return;
+      }
+      const on = L.encendida && Math.sin(juego.tiempo * 5 + i * 1.3) > -0.6;
+      const c = f.fundido ? "#5a5a64" : on ? col : "#4a4a58";
+      px(c, x - 1, y + 2, 3, 4); px(c, x, y + 6, 1, 1);
+      if (on) { ctx.globalAlpha = 0.35; px(col, x - 3, y, 7, 8); ctx.globalAlpha = 1; px("#ffffff", x - 1, y + 2, 1, 1); }
+    });
+  }
+  // Proyectiles: rollo de serie o foco LED
+  function dibujarProyectilLuz(k, x, y) {
+    x = Math.round(x); y = Math.round(y);
+    if (juego.cfg.led || k === "fundido") {
+      const col = k === "fundido" ? "#6a6a78" : (COLOR_SERIE[k] || "#ffe14d");
+      px("#2a2a30", x - 1, y + 3, 3, 2); px(col, x - 2, y - 3, 5, 6); px(col, x - 1, y - 4, 3, 1);
+      if (k === "fundido") { px("#1a1a20", x - 1, y - 2, 1, 1); px("#1a1a20", x + 1, y, 1, 1); px("#1a1a20", x, y - 1, 1, 1); }
+      else px("#ffffff", x - 1, y - 2, 1, 2);
+      return;
+    }
+    for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; px("#1e4a2a", Math.round(x + Math.cos(an) * 5), Math.round(y + Math.sin(an) * 5), 1, 1);
+      if (a % 2 === 0) px(COLOR_SERIE[k] || MULTI[(a / 2) % 5], Math.round(x + Math.cos(an) * 5), Math.round(y + Math.sin(an) * 5) + 1, 2, 2); }
+    px("#1e4a2a", x - 2, y, 5, 1);
+  }
+  function dibujarEscenaLuces() {
+    const lu = juego.luces, c = juego.cfg;
+    ctx.drawImage(capaCasa, 0, 0);
+    for (const L of lu.lineas) {
+      if (c.led) dibujarSerieLed(L);
+      else if (L.puesta) dibujarSerie(L, L.encendida);
+      else if (juego.estado === "jugando") dibujarGuia(L);
+    }
+  }
+  // Va encima de la oscuridad: el brillo de las series encendidas y la lluvia
+  function dibujarCieloLuces() {
+    const lu = juego.luces, cl = lu.clima;
+    if (oscuridad() > 0.3) for (const L of lu.lineas) if (L.encendida) {
+      if (juego.cfg.led) dibujarSerieLed(L); else dibujarSerie(L, true);
+    }
+    if (juego.cfg.lluvia && cl.fase !== "despejado") {
+      ctx.globalAlpha = cl.fase === "lluvia" ? 0.25 : 0.12; px("#1a2030", 0, 0, W, H); ctx.globalAlpha = 1;
+      for (let i = 0; i < 6; i++) {                       // nubes
+        const nx = (i * 31 + juego.tiempo * 6) % (W + 40) - 20, ny = 10 + (i % 2) * 6;
+        for (let dy = -6; dy <= 6; dy++) { const w = Math.round(Math.sqrt(36 - dy * dy) * 2); px(cl.fase === "lluvia" ? "#5a6070" : "#8a90a0", nx - w, ny + dy, w * 2, 1); }
+      }
+    }
+    for (const g of lu.gotas) px("#8fd3f5", Math.round(g.x), Math.round(g.y), 1, 3);
+    if (lu.rayo > 0) { ctx.globalAlpha = lu.rayo * 2; px("#ffffff", 0, 0, W, H); ctx.globalAlpha = 1; }
+    if (juego.cfg.lluvia && juego.estado === "jugando" && cl.fase !== "despejado" && Math.floor(juego.tiempo * 4) % 2) {
+      const t = cl.fase === "lluvia" ? "¡LLUEVE! NO LANCES" : "¡VA A LLOVER!";
+      texto(t, Math.round(CX - anchoTexto(t) / 2), 214, "#8fd3f5");
+    }
+  }
+
+  const TEXTOS_LUCES = {
+    1: "Tres series en la casa y todo brilla.", 2: "Cuatro series, hasta la cerca brilla.", 3: "Completaste los focos LED y las series se encendieron.",
+    4: "Esperaste a que pasara la lluvia: así se hace.", 5: "Cada serie en su lugar, del color correcto.", 6: "Focos LED del mismo color: ¡todo encendido!",
+    7: "Ni el viento pudo con las series.", 8: "Focos LED, y sin mojarse.", 9: "Colores en su lugar y sin cortocircuitos.",
+    10: "Ningún foco fundido en las series.", 11: "La casa brilla en la noche.", 12: "Viento, fundidos... y todo encendido.",
+    13: "Pasó la tormenta y la casa quedó iluminada.", 14: "El gran reto LED: superado.", 15: "La casa más bonita de toda la calle.",
+  };
+  const MOTIVOS_LUCES = {
+    lluvia: ["¡Cortocircuito!", "Con lluvia es <span class=\"dato\">peligroso</span> conectar luces. Cuando se nuble o llueva, espera a que pase."],
+    fundido: ["¡Foco fundido!", "Un foco fundido no deja prender la serie. Los focos grises, <span class=\"dato\">lánzalos lejos</span>."],
+  };
+  function terminarLuces(gano, motivo = "") {
+    juego.estado = gano ? "completado" : "perdido";
+    btnMenu.hidden = true;
+    const n = juego.nivel;
+    if (gano) {
+      if (n > recordLuces) { recordLuces = n; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordLuces", recordLuces); } catch (_) {} }
+      const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - juego.descartes) * 100));
+      finTitulo.textContent = n >= ULTIMA_LUZ ? "¡Feliz Navidad!" : "¡Luces encendidas!";
+      finTexto.innerHTML = `${TEXTOS_LUCES[n]}<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span>`
+        + (n >= ULTIMA_LUZ ? `<br><br>💡 ¡Terminaste las ${ULTIMA_LUZ} casas!` : `<br><br>Luces ${n + 1}: ${LUCES[n + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`);
+      btnSeguir.textContent = n >= ULTIMA_LUZ ? "Jugar otra vez" : "Siguiente casa";
+      btnSeguir.onclick = () => empezarLuces(n >= ULTIMA_LUZ ? 1 : n + 1);
+    } else {
+      sonidos.perder();
+      const m = MOTIVOS_LUCES[motivo];
+      if (m) { finTitulo.textContent = m[0]; finTexto.innerHTML = m[1] + " ¡Inténtalo otra vez!"; }
+      else { finTitulo.textContent = "Se acabaron los lanzamientos";
+        finTexto.innerHTML = `Encendiste <span class="dato">${lineasListas()} de ${juego.luces.lineas.length}</span> series. ¡Inténtalo otra vez!`; }
+      btnSeguir.textContent = "Reintentar";
+      btnSeguir.onclick = () => empezarLuces(n);
     }
     mostrarFin(gano ? 200 : 700);
   }
@@ -2983,6 +3640,12 @@
   try { recordBotas = +localStorage.getItem("arbolPixel.recordBotas") || 0; } catch (_) {}
   const botasDesbloqueadas = () => PRUEBA || recordCena >= CENAS_PARA_BOTAS;
   const botasMax = () => PRUEBA ? ULTIMA_BOTA : Math.min(ULTIMA_BOTA, recordBotas + 1);
+  let recordMuneco = 0, recordLuces = 0;
+  try { recordMuneco = +localStorage.getItem("arbolPixel.recordMuneco") || 0; recordLuces = +localStorage.getItem("arbolPixel.recordLuces") || 0; } catch (_) {}
+  const munecoDesbloqueado = () => PRUEBA || recordBotas >= BOTAS_PARA_MUNECO;
+  const munecoMax = () => PRUEBA ? ULTIMO_MUNECO : Math.min(ULTIMO_MUNECO, recordMuneco + 1);
+  const lucesDesbloqueadas = () => PRUEBA || recordMuneco >= MUNECOS_PARA_LUCES;
+  const lucesMax = () => PRUEBA ? ULTIMA_LUZ : Math.min(ULTIMA_LUZ, recordLuces + 1);
 
   function mostrarFin(retraso) {        // muestra la pantalla de fin, salvo que ya haya empezado otra partida
     const partida = juego.partida;
@@ -3058,6 +3721,28 @@
     } else {
       tBotas.classList.add("bloqueada");
       eBotas.innerHTML = `🔒 Se desbloquea al terminar las <span class="dato">${CENAS_PARA_BOTAS} cenas</span>.`;
+    }
+    tarjetaModo("Muneco", munecoDesbloqueado(), ULTIMO_MUNECO, munecoMax(), recordMuneco, empezarMuneco,
+      `¡A armar muñecos de nieve! <span class="dato">${ULTIMO_MUNECO} niveles</span>: dos y tres muñecos, sombreros y bufandas, un reno que roba zanahorias y ventiscas.`,
+      `🔒 Se desbloquea al terminar las <span class="dato">botas ${BOTAS_PARA_MUNECO}</span>.`, "Muñeco");
+    tarjetaModo("Luces", lucesDesbloqueadas(), ULTIMA_LUZ, lucesMax(), recordLuces, empezarLuces,
+      `¡A iluminar la casa! <span class="dato">${ULTIMA_LUZ} niveles</span>: series, focos LED, colores, lluvia, viento y focos fundidos.`,
+      `🔒 Se desbloquea al terminar el <span class="dato">muñeco ${MUNECOS_PARA_LUCES}</span>.`, "Luces");
+  }
+
+  function tarjetaModo(id, abierta, ultimo, max, rec, empezar, textoAbierta, textoCerrada, nombre) {
+    const t = document.getElementById("tarjeta" + id), e = document.getElementById(id.toLowerCase() + "Estado"), r = document.getElementById("niveles" + id);
+    r.innerHTML = "";
+    t.classList.toggle("bloqueada", !abierta);
+    e.innerHTML = abierta ? textoAbierta : textoCerrada;
+    if (!abierta) return;
+    for (let n = 1; n <= ultimo; n++) {
+      const b = document.createElement("button");
+      b.textContent = n; b.disabled = n > max;
+      if (n <= rec) b.classList.add("hecho");
+      b.setAttribute("aria-label", b.disabled ? `${nombre} ${n}, bloqueado` : `Jugar ${nombre.toLowerCase()} ${n}`);
+      b.addEventListener("click", ev => { ev.stopPropagation(); empezar(n); });
+      r.appendChild(b);
     }
   }
 
@@ -3244,6 +3929,8 @@
     if (juego.modo === "pinata") { terminarPinata(gano, motivo); return; }
     if (juego.modo === "cena") { terminarCena(gano, motivo); return; }
     if (juego.modo === "botas") { terminarBotas(gano, motivo); return; }
+    if (juego.modo === "muneco") { terminarMuneco(gano, motivo); return; }
+    if (juego.modo === "luces") { terminarLuces(gano, motivo); return; }
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
     const cosas = juego.cfg.proyectil === "caramelo" ? "caramelos" : juego.cfg.proyectil === "regalo" ? "regalos" : "esferas";
@@ -3323,7 +4010,7 @@
   requestAnimationFrame(cuadro);
 
   // Acceso para pruebas automáticas (no afecta el juego normal)
-  window.__arbol = { estadoMira, juego, lanzar, enArbol, empezarNivel, empezarPinata, empezarCena, empezarBotas, tocarMemorama, nivelConfig, posPinata, mostrarPanel, MESA, PUNTA, Y_LANZADOR, yDeslizar };
+  window.__arbol = { estadoMira, juego, lanzar, enArbol, empezarNivel, empezarPinata, empezarCena, empezarBotas, empezarMuneco, empezarLuces, tocarMemorama, nivelConfig, posPinata, mostrarPanel, MESA, PUNTA, Y_LANZADOR, yDeslizar };
 })();
 </script>
 </body>

@@ -1,12 +1,14 @@
-# 🎄 Navidad Pixel: Árbol de Navidad + 🪅 Piñata + 🍽️ Cena Navideña + 🧦 Botas Navideñas
+# 🎄 Navidad Pixel: Árbol de Navidad + 🪅 Piñata + 🍽️ Cena Navideña + 🧦 Botas Navideñas + ⛄ Muñeco de Nieve + 💡 Luces de Navidad
 
-Juego de navegador en **pixel art** con cuatro modos, elegibles desde el **panel** inicial:
+Juego de navegador en **pixel art** con seis modos, elegibles desde el **panel** inicial:
 
 - **🎄 Árbol de Navidad (15 niveles):** lanza adornos al árbol, haz que se queden atorados en las ramas y, al
   completar los que pide el nivel, la estrella corona el árbol. En los últimos dos niveles se deslizan regalos hasta debajo del árbol.
 - **🪅 Piñata (15 niveles):** se desbloquea al terminar el nivel 13 del árbol. Lánzale palos a la piñata hasta romperla y que lluevan los dulces.
 - **🍽️ Cena Navideña (15 niveles):** se desbloquea al romper las primeras 4 piñatas. Pon la mesa, reparte aguinaldos, prepara el ponche, entrega pedidos y juega memorama.
 - **🧦 Botas Navideñas (15 niveles):** se desbloquea al terminar la cena 7. Llena las botas colgadas de la chimenea, juega memoramas de pares y tríos y atínale a las botas columpio.
+- **⛄ Muñeco de Nieve (15 niveles):** se desbloquea al terminar las botas 7. Arma muñecos pieza por pieza, cuida la zanahoria del reno y aguanta la ventisca.
+- **💡 Luces de Navidad (15 niveles):** se desbloquea al terminar el muñeco 7. Lanza series de luces a la casa o completa series grandes con focos LED; si llueve, hay que esperar.
 
 **[▶ Jugar en el navegador](https://paolarocha.github.io/arbol-navidad-pixel/)**
 
@@ -99,7 +101,7 @@ Se desbloquea al completar el nivel 13 del árbol. La piñata cuelga de una cuer
 - La **bomba** es negra con una mecha encendida y un aviso parpadeante: lánzala **fuera del árbol** para que explote en la nieve sin hacer daño.
 - El botón **☰ PANEL** (o la tecla **Esc**) vuelve al panel; los niveles se desbloquean conforme los completas.
 - Los **memoramas** se juegan tocando las cartas (o con clic); el contador de arriba muestra los intentos que quedan.
-- Cuando pierdes suenan unas campanitas suaves, en todos los modos.
+- Cuando pierdes suenan unas campanitas suaves, en todos los modos; en la cena y las botas ya no hay explosión ni fuego al perder.
 - **M** activa o silencia el sonido. Tu mejor nivel se guarda en el navegador.
 
 ## Detalles técnicos
@@ -168,10 +170,69 @@ Se desbloquea al terminar la cena 7. Las botas cuelgan de la repisa de una chime
 
 ![Botas 7 a 15: siete botas, memoramas, etiquetas, columpios, apagón y la gran noche](docs/captura_botas_7_15.png)
 
+## Muñeco de Nieve
+
+Se desbloquea al terminar las botas 7. El muñeco se arma **de abajo hacia arriba**: base, cuerpo, cabeza y después sus accesorios.
+Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice cuál es. Cada muñeco tiene su diseño: color de
+**bufanda** y tipo de **sombrero** (de copa, gorro o boina); en los niveles de dos muñecos hay que darle a cada uno el suyo.
+
+| Muñeco | Reto |
+|---|---|
+| 1 | Base, cuerpo y cabeza |
+| 2 | Además, **nariz de zanahoria** y **sombrero** |
+| 3 | Completo, con **bufanda** |
+| 4 | **Dos muñecos** (sólo las bolas) |
+| 5 | Completo, y un **reno** que a veces cruza, brinca y **se roba la zanahoria** (hay que volver a ponerla) |
+| 6 | Completo, con **ventisca**: ráfagas que cambian de fuerza y de lado y desvían las bolas |
+| 7 | **Dos muñecos** con sombrero y bufanda distintos: cada accesorio va en su muñeco |
+| 8 | Con **botones** y **brazos de ramita**; salen **piedras** que hay que fallar (si le pegan, lo derrumban) |
+| 9 | Dos muñecos con nariz, y el reno |
+| 10 | Reno **y** ventisca |
+| 11 | **De noche**: se va la luz y el muñeco sólo se ve a ratos |
+| 12 | Dos muñecos completos en la ventisca |
+| 13 | Dos muñecos con reno y piedras |
+| 14 | **Tres muñequitos** chiquitos |
+| 15 | **El gran muñeco**: dos muñecos completos con botones, reno, ventisca y piedras. Termina con fuegos artificiales |
+
+Un muñeco ya terminado está a salvo: el reno ya no le quita la zanahoria.
+
+![Muñecos de nieve: guía transparente, dos muñecos, el reno y la ventisca](docs/captura_munecos.png)
+
+## Luces de Navidad
+
+Se desbloquea al terminar el muñeco 7. Hay una casa con techo, canaleta, ventanas, puerta y cerca. En los niveles de **series**
+se lanza un rollo de luces a cada lugar marcado con una línea punteada y la serie se enciende. En los niveles **LED** las series
+grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a cada hueco** y, cuando la serie está completa, **se enciende**.
+
+- **Lluvia:** primero se nubla (aviso) y luego llueve. Con lluvia **no se deben conectar luces**: si colocas una serie o un foco mientras llueve, hay un **cortocircuito** y pierdes. La mira se pone roja mientras está nublado o lloviendo.
+- **Colores:** cada lugar (o cada hueco) tiene su color y sólo acepta series o focos de ese color.
+- **Focos fundidos:** son grises; si se colocan, la serie no prende y pierdes. Hay que lanzarlos lejos.
+- **Viento:** ráfagas que desvían lo que lanzas.
+
+| Luces | Reto |
+|---|---|
+| 1 | 3 series: los dos lados del techo y la canaleta |
+| 2 | 4 series (también la cerca) |
+| 3 | **LED**: 3 series grandes con 2 huecos cada una |
+| 4 | 3 series con **lluvia** |
+| 5 | 4 series, cada una de **su color** |
+| 6 | **LED** en 4 series, con focos del **mismo color** que su serie |
+| 7 | 4 series (techo y ventanas) con **viento** |
+| 8 | **LED** con **lluvia** |
+| 9 | Series de colores con lluvia |
+| 10 | **LED** con **focos fundidos** |
+| 11 | 4 series **de noche** |
+| 12 | **LED** con viento y focos fundidos |
+| 13 | 5 series en una **tormenta**: lluvia y viento |
+| 14 | **El gran reto LED**: colores, lluvia y focos fundidos |
+| 15 | **La casa más bonita**: 6 series de colores con lluvia y viento. Termina con fuegos artificiales |
+
+![Luces de Navidad: series, focos LED, lluvia y casa iluminada](docs/captura_luces.png)
+
 ## Probar todo sin desbloquear
 
 Agrega `?todo` a la dirección ([enlace de prueba](https://paolarocha.github.io/arbol-navidad-pixel/?todo)) para tener todos los
-niveles, las piñatas, la cena y las botas disponibles. No modifica tu progreso guardado.
+niveles de todos los modos disponibles. No modifica tu progreso guardado.
 
 ## Jugar en local
 
