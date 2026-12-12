@@ -5,7 +5,7 @@ Juego de navegador en **pixel art** con dos modos, elegibles desde el **panel** 
 - **🎄 Árbol de Navidad (13 niveles):** lanza adornos al árbol, haz que se queden atorados en las ramas y, al
   completar los que pide el nivel, la estrella corona el árbol. Cada nivel trae un reto distinto.
 - **🪅 Piñata (4 niveles):** se desbloquea al terminar el árbol. Lánzale palos a la piñata hasta romperla y que lluevan los dulces.
-- **🍽️ Cena Navideña (nivel 1):** se desbloquea al romper las 4 piñatas. Lanza los platillos a la mesa para la cena.
+- **🍽️ Cena Navideña (6 niveles):** se desbloquea al romper las 4 piñatas. Pon la mesa, reparte aguinaldos, prepara el ponche y dales de comer a todos.
 
 **[▶ Jugar en el navegador](https://paolarocha.github.io/arbol-navidad-pixel/)**
 
@@ -88,11 +88,21 @@ Se desbloquea al completar el nivel 13. La piñata cuelga de una cuerda bajo el 
 
 ## Cena Navideña
 
-Se desbloquea al romper las 4 piñatas. En el comedor hay una mesa con mantel, un **pavo horneado** al centro y dos velas apagadas.
+Se desbloquea al romper las 4 piñatas. En el comedor hay una mesa con mantel y dos velas que se encienden al ganar.
+Toda la mesa cuenta como acierto: lo que cae en ella se acomoda solo en un lugar libre.
 
 | Cena | Reto |
 |---|---|
-| 1 | Lanzar **5 platillos** (tamal, ponche, buñuelo, ensalada de manzana, pan) a la mesa. Cuenta **toda la mesa** (superficie y mantel); el platillo se acomoda solo en un lugar libre junto al pavo. De vez en cuando **un niño cruza corriendo** y puede tirar la comida. Sale **una bomba**: si llega a la mesa, **¡la cena se quemó!** Al ganar se encienden las velas y aparece **"¡A comer!"** |
+| 1 | Con el **pavo** al centro, lanzar **5 platillos** (tamal, ponche, buñuelo, ensalada, pan). Un **niño cruza corriendo** de vez en cuando y puede tirar la comida. Sale **una bomba**: si llega a la mesa, **¡la cena se quemó!** Al ganar: **"¡A comer!"** |
+| 2 | Con una **rosca de reyes** al centro, lanzar **4 tazas de chocolate**. También sale **basura** (cáscaras, papel, latas, espinas): hay que **fallarla** y se va sola volando al **bote de basura**. Si cae en la mesa, se pierde |
+| 3 | Mesa servida con **4 personas sentadas**: lanzar **4 bolsas de dulces** (aguinaldos), una para cada quien. Cada bolsa que falla cae al piso y **un niño viene corriendo y se la lleva**. Si se acaban los tiros: **"¡Faltaron aguinaldos!"**; al ganar: **"¡Todos recibieron aguinaldos!"** |
+| 4 | **4 personas sentadas** y **dos perritos** que brincan a la mesa para robarse el pollo: hay que juntar **3 piernas de pollo a la vez**, más rápido que ellos |
+| 5 | **Luces intermitentes** y una **olla de ponche** al centro: meter **4 frutas** (naranja, manzana, guayaba, caña, tejocote). Si cae dentro algo que no es fruta: **"¡Has arruinado el ponche!"** |
+| 6 | **4 comensales gigantes**, cada uno con su **barra de hambre** (distinta para cada quien): hay que darles de comer **acertándoles** hasta llenar todas las barras. El lanzador va **más lento** |
+
+| Cenas 2, 3 y 4 | Cenas 5 y 6, y la basura al bote |
+|---|---|
+| ![Chocolate y rosca, aguinaldos, piernas de pollo](docs/captura_cenas_2_3_4.png) | ![Olla de ponche, comensales gigantes y basura al bote](docs/captura_cenas_5_6.png) |
 
 ## Probar todo sin desbloquear
 

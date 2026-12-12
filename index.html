@@ -231,7 +231,7 @@
     Y:"101101010010010",Z:"111001010100111",0:"111101101101111",1:"010110010010111",2:"110001010100111",
     3:"110001010001110",4:"101101111001001",5:"111100110001110",6:"011100111101111",7:"111001010010010",
     8:"111101111101111",9:"111101111001110","/":"001001010100100","!":"010010010000010","¡":"010000010010010",
-    ":":"000010000010000",".":"000000000000010","-":"000000111000000"," ":"000000000000000","?":"111001010000010","¿":"010000010100111",
+    ":":"000010000010000",".":"000000000000010","-":"000000111000000"," ":"000000000000000","?":"111001010000010",",":"000000000010100","¿":"010000010100111",
   };
   const SIN_ACENTO = { Á:"A", É:"E", Í:"I", Ó:"O", Ú:"U" };
   function texto(t, x, y, color = "#fff", sombra = "#000") {
@@ -548,7 +548,7 @@
   function prepararSiguiente() {
     const bomba = juego.tirosUsados + 1 === juego.bombaEnTiro;
     const comodin = juego.tirosUsados + 1 === juego.comodinEnTiro;
-    juego.proximo = { color: juego.modo === "cena" ? siguienteComida(juego.proximo.color) : elegirColor(juego.proximo.color), bomba, comodin };
+    juego.proximo = { color: juego.modo === "cena" ? elegirItem(juego.proximo.color) : elegirColor(juego.proximo.color), bomba, comodin };
   }
 
   function nuevoViento() {
@@ -560,23 +560,51 @@
   function mensaje(t, x, y, color = "#fff", dur = 0.9, fijo = false) { juego.mensajes.push({ t, x, y, color, vida: dur, dur, fijo }); }
 
   // ------------------------------------------------------------------ Modo Cena Navideña
-  // Hay que lanzar alimentos a la mesa (sólo cuentan los que caen sobre ella). Unos niños cruzan
-  // corriendo y pueden tirar la comida; si la bomba cae en la mesa, la cena se quema.
-  const CENAS = {
-    1: { meta: 5, tiros: 14, bomba: true, velLanzador: 0.42, velFuerza: 0.66, ninos: 2 },
-  };
-  const ULTIMA_CENA = 1;
-  const MESA = { x0: 24, x1: 136, y0: 140, y1: 159 };            // superficie de la mesa (donde se acomoda la comida)
-  const PAVO = { x: 80, y: 148, ancho: 15 };                       // el pavo ocupa el centro
+  // Se lanzan cosas a la mesa del comedor. Cada nivel tiene su propia regla (ver CENAS).
+  const MESA = { x0: 24, x1: 136, y0: 140, y1: 159 };            // superficie de la mesa
+  const PAVO = { x: 80, y: 148, ancho: 15 };
   const VELAS = [30, 130];
-  const COMIDAS = [
-    { nombre: "TAMAL" }, { nombre: "PONCHE" }, { nombre: "BUÑUELO" }, { nombre: "ENSALADA" }, { nombre: "PAN" },
-  ];
-  // Zona de acierto: toda la mesa, desde arriba del pavo y las velas hasta el borde del mantel
+  const BOTE = { x: 14, y: 196 };                                  // bote de basura (nivel 2)
+  const OLLA = { x: 80, y: 144 };                                  // olla de ponche (nivel 5)
+  // Zona de acierto: toda la mesa, desde arriba de lo que está al centro hasta el borde del mantel
   const ZONA_MESA = { x0: MESA.x0 - 6, x1: MESA.x1 + 6, y0: 126, y1: MESA.y1 + 15 };
   const sobreMesa = (x, y) => x >= ZONA_MESA.x0 && x <= ZONA_MESA.x1 && y >= ZONA_MESA.y0 && y <= ZONA_MESA.y1;
-  // Lugares donde se acomodan los platillos (a los lados del pavo, en dos filas)
+  const enOlla = (x, y) => Math.abs(x - OLLA.x) <= 20 && y >= OLLA.y - 18 && y <= OLLA.y + 10;
+  // Lugares donde se acomodan los platillos (a los lados de lo que está al centro, en dos filas)
   const LUGARES = [[44, 146], [110, 146], [58, 155], [96, 155], [42, 156], [124, 155], [124, 145], [60, 144]];
+
+  // Todo lo que se puede lanzar en la cena
+  const ITEMS = {
+    tamal: "TAMAL", ponche: "PONCHE", bunuelo: "BUÑUELO", ensalada: "ENSALADA", pan: "PAN", chocolate: "CHOCOLATE",
+    cascara: "CÁSCARA", papel: "PAPEL", lata: "LATA", espina: "ESPINAS",
+    bolsa: "AGUINALDO", pierna: "PIERNA",
+    naranja: "NARANJA", manzana: "MANZANA", guayaba: "GUAYABA", cana: "CAÑA", tejocote: "TEJOCOTE",
+  };
+  const BASURA = ["cascara", "papel", "lata", "espina"];
+  const FRUTAS = ["naranja", "manzana", "guayaba", "cana", "tejocote"];
+
+  const CENAS = {
+    // 1: platillos a la mesa; niños que cruzan; una bomba
+    1: { meta: 5, tiros: 14, centro: "pavo", items: ["tamal", "ponche", "bunuelo", "ensalada", "pan"], bomba: true, ninos: 2,
+         velLanzador: 0.42, velFuerza: 0.66, titulo: "¡5 PLATILLOS A LA MESA!", gana: "¡A COMER!" },
+    // 2: tazas de chocolate a la mesa (con rosca de reyes); la basura hay que fallarla y se va sola al bote
+    2: { meta: 4, tiros: 14, centro: "rosca", items: ["chocolate"], basura: 0.45, bote: true,
+         velLanzador: 0.42, velFuerza: 0.66, titulo: "¡4 TAZAS DE CHOCOLATE!", gana: "¡A COMER!" },
+    // 3: mesa servida con 4 personas; bolsas de dulces (aguinaldos); si fallas, un niño se lleva la bolsa
+    3: { meta: 4, tiros: 9, centro: "pavo", servida: true, personas: 4, items: ["bolsa"], ladrones: true,
+         velLanzador: 0.42, velFuerza: 0.66, titulo: "¡AGUINALDOS PARA LOS 4!", gana: "¡TODOS RECIBIERON AGUINALDOS!" },
+    // 4: piernas de pollo; perritos que se las roban: hay que juntar 3 a la vez
+    4: { meta: 3, tiros: 18, centro: "pavo", personas: 4, items: ["pierna"], perros: 2,
+         velLanzador: 0.44, velFuerza: 0.7, titulo: "¡3 PIERNAS DE POLLO!", gana: "¡POLLO PARA TODOS!" },
+    // 5: luces intermitentes; fruta dentro de la olla de ponche (lo que no es fruta arruina el ponche)
+    5: { meta: 4, tiros: 14, centro: "olla", items: FRUTAS, noFruta: ["tamal", "pan", "chocolate", "pierna"], probNoFruta: 0.35, luces: true,
+         velLanzador: 0.4, velFuerza: 0.62, titulo: "¡4 FRUTAS AL PONCHE!", gana: "¡QUÉ RICO PONCHE!" },
+    // 6: comensales gigantes con su barra de hambre; más lento
+    6: { meta: 0, tiros: 18, centro: "pavo", servida: true, personas: 4, gigantes: true, items: ["tamal", "pan", "bunuelo", "pierna", "chocolate"],
+         velLanzador: 0.27, velFuerza: 0.44, titulo: "¡DALES DE COMER A TODOS!", gana: "¡TODOS SATISFECHOS!" },
+  };
+  const ULTIMA_CENA = 6;
+  const ROPA_PERSONAS = [["#e83b3b", "#5a3416", true], ["#2fa54a", "#1a1a20", false], ["#3fa0ff", "#c98a12", true], ["#b05cff", "#7a3e1a", false]];
 
   function empezarCena(n) {
     juego.partida = (juego.partida || 0) + 1;
@@ -591,64 +619,192 @@
     juego.pinata = null; juego.quema = null; juego.quemado = false; juego.viento = 0;
     juego.avisoApagon = false; juego.luzVuelve = 0; juego.felizNavidad = false; juego.comodinEnTiro = 0;
     juego.bombaEnTiro = c.bomba ? 2 + ((Math.random() * 3) | 0) : 0;
-    juego.proximo = { color: (Math.random() * COMIDAS.length) | 0, bomba: juego.bombaEnTiro === 1, comodin: false };
-    juego.cena = { comidas: [], velas: false, quemada: false, tFin: 0,
-      ninos: Array.from({ length: c.ninos }, (_, i) => ({
+    juego.descartes = 0;                                 // basura o no-fruta bien desechada (no cuenta como fallo)
+    // Personas sentadas detrás de la mesa (en el nivel 6 son gigantes y tienen hambre)
+    const xs = c.gigantes ? [28, 62, 98, 132] : [40, 60, 100, 120];
+    const hambres = [1, 2, 3, 4].sort(() => Math.random() - 0.5);
+    const personas = Array.from({ length: c.personas || 0 }, (_, i) => ({
+      x: xs[i], ropa: ROPA_PERSONAS[i][0], pelo: ROPA_PERSONAS[i][1], gorro: ROPA_PERSONAS[i][2],
+      hambre: c.gigantes ? hambres[i] : 0, total: c.gigantes ? hambres[i] : 0, come: 0, bolsa: false, fase: Math.random() * 6 }));
+    if (c.gigantes) juego.cfg.meta = personas.reduce((a, p) => a + p.total, 0);
+    juego.cena = {
+      platos: [], velas: false, perdida: "", tFin: 0, enOlla: [], bote: { tapa: 0 }, ladrones: [], personas,
+      ninos: Array.from({ length: c.ninos || 0 }, (_, i) => ({
         x: i % 2 ? W + 12 : -12, pie: i % 2 ? 178 : 171, dir: i % 2 ? -1 : 1, vel: azar(34, 46),
-        espera: 2.0 + i * 3.5, paso: 0, ropa: ["#e83b3b", "#2fa54a", "#3fa0ff"][i % 3], pelo: ["#5a3416", "#1a1a20", "#c98a12"][i % 3],
-        atrapa: 0 })) };
+        espera: 2.0 + i * 3.5, paso: 0, ropa: ["#e83b3b", "#2fa54a", "#3fa0ff"][i % 3], pelo: ["#5a3416", "#1a1a20", "#c98a12"][i % 3], atrapa: 0 })),
+      perros: Array.from({ length: c.perros || 0 }, (_, i) => ({
+        x: i ? W + 10 : -10, y: 0, dir: i ? -1 : 1, estado: "fuera", t: 2.5 + i * 2.5, objetivo: null, pierna: false, paso: i,
+        pelaje: i ? ["#f4f1e8", "#8a5a32"] : ["#c98a42", "#7a4a22"] })),
+    };
+    juego.proximo = { color: elegirItem(null), bomba: juego.bombaEnTiro === 1, comodin: false };
     ocultarCapas();
     mensaje(`CENA ${n}`, CX, 100, "#ffd23f", 1.8);
-    mensaje(`¡${c.meta} PLATILLOS A LA MESA!`, CX, 110, "#ffffff", 2.2);
+    mensaje(c.titulo, CX, 110, "#ffffff", 2.4);
     if (c.bomba) mensaje("¡CUIDADO CON LA BOMBA!", CX, 120, "#ff8a8a", 2.4);
+    if (c.basura) mensaje("¡LA BASURA, FUERA DE LA MESA!", CX, 120, "#ff8a8a", 2.6);
+    if (c.ladrones) mensaje("SI FALLAS, ¡SE LA LLEVAN!", CX, 120, "#ffb3a8", 2.6);
+    if (c.perros) mensaje("¡CUIDADO CON LOS PERRITOS!", CX, 120, "#ffb3a8", 2.6);
+    if (c.luces) mensaje("¡SÓLO FRUTA AL PONCHE!", CX, 120, "#ff8a8a", 2.6);
+    if (c.gigantes) mensaje("LLENA SU BARRA DE HAMBRE", CX, 120, "#bfe3ff", 2.6);
   }
 
-  function siguienteComida(anterior) {
-    let t; do t = (Math.random() * COMIDAS.length) | 0; while (t === anterior);
-    return t;
+  // Elige lo siguiente que se lanza (basura o algo que no es fruta de vez en cuando, según el nivel)
+  function elegirItem(anterior) {
+    const c = juego.cfg;
+    let lista = c.items;
+    if (c.basura && Math.random() < c.basura) lista = BASURA;
+    if (c.noFruta && Math.random() < c.probNoFruta) lista = c.noFruta;
+    let k, intentos = 0;
+    do k = lista[(Math.random() * lista.length) | 0]; while (k === anterior && lista.length > 1 && intentos++ < 10);
+    return k;
+  }
+  const esBasura = k => BASURA.includes(k);
+  const esFruta = k => FRUTAS.includes(k);
+
+  function progresoCena() {
+    const cena = juego.cena, c = juego.cfg;
+    if (c.ladrones) return cena.personas.filter(p => p.bolsa).length;
+    if (c.centro === "olla") return cena.enOlla.length;
+    if (c.gigantes) return cena.personas.reduce((a, p) => a + (p.total - p.hambre), 0);
+    return cena.platos.length;
+  }
+  const cenaCompleta = () => progresoCena() >= juego.cfg.meta;
+
+  function ganarCena() {
+    const cena = juego.cena;
+    cena.velas = true; cena.tFin = juego.tiempo; juego.estado = "estrella";
+    juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+    for (const vx of VELAS) chispas(vx, 134, "#ffd23f", 16);
+    sonidos.estrella(); mensaje(juego.cfg.gana, CX, 100, "#ffd23f", 4, true);
+  }
+
+  function perderCena(motivo, texto, x, y) {
+    const cena = juego.cena;
+    cena.perdida = motivo; cena.tFin = juego.tiempo; juego.estado = "cenaPerdida";
+    juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
+    mensaje(texto, CX, 100, "#ff8a8a", 3, true);
+    if (motivo === "quemada") {                          // igual que cuando se quema el árbol
+      explosion(x, y, 70);
+      setTimeout(() => sonidos.fuego(), 300);
+    } else sonidos.fallar();
   }
 
   function actualizarCena(dt) {
-    const cena = juego.cena;
-    for (const n of cena.ninos) {                       // niños que cruzan corriendo
+    const cena = juego.cena, c = juego.cfg;
+    // niños que cruzan corriendo (nivel 1)
+    for (const n of cena.ninos) {
       n.atrapa = Math.max(0, n.atrapa - dt);
       if (n.espera > 0) {
         n.espera -= dt;
-        // sólo sale si ningún otro niño está cruzando
         if (n.espera <= 0 && cena.ninos.some(o => o !== n && o.espera <= 0)) n.espera = azar(0.8, 1.6);
         continue;
       }
       n.paso += dt; n.x += n.dir * n.vel * dt;
-      if ((n.dir > 0 && n.x > W + 14) || (n.dir < 0 && n.x < -14)) {   // salió: espera y vuelve en sentido contrario
-        n.dir *= -1; n.espera = azar(2.2, 4.5); n.vel = azar(34, 46);
+      if ((n.dir > 0 && n.x > W + 14) || (n.dir < 0 && n.x < -14)) { n.dir *= -1; n.espera = azar(2.2, 4.5); n.vel = azar(34, 46); }
+    }
+    // niños que vienen por las bolsas que se cayeron (nivel 3)
+    for (const l of cena.ladrones) {
+      l.paso += dt;
+      if (l.estado === "va") {
+        const d = l.objetivo - l.x;
+        if (Math.abs(d) < 2) { l.estado = "vuelve"; l.dir = l.desde < 0 ? -1 : 1; l.bolsa = true; l.bolsaPiso.tomada = true;
+          mensaje("¡SE LLEVÓ LOS DULCES!", Math.min(W - 40, Math.max(40, l.x)), 168, "#ffb3a8", 1.2); tono(660, 0.08, "square", 0.05); tono(880, 0.1, "square", 0.05, 0.08); }
+        else { l.dir = Math.sign(d); l.x += l.dir * 52 * dt; }
+      } else { l.x += l.dir * 58 * dt; }
+    }
+    cena.ladrones = cena.ladrones.filter(l => l.x > -20 && l.x < W + 20);
+    // perritos que se roban las piernas de pollo (nivel 4)
+    for (const p of cena.perros) actualizarPerro(p, dt);
+    // personas (masticar)
+    for (const p of cena.personas) { p.come = Math.max(0, p.come - dt); p.fase += dt; }
+    cena.bote.tapa = Math.max(0, cena.bote.tapa - dt);
+    // vapor del ponche
+    if (c.centro === "olla" && Math.random() < dt * 6) juego.particulas.push({ x: OLLA.x + azar(-10, 10), y: OLLA.y - 14, vx: azar(-3, 3), vy: azar(-14, -8), vida: azar(0.6, 1.2), color: "rgba(255,255,255,.5)", g: -4 });
+    // la mesa en llamas: primero fuego y después humo (como el árbol)
+    if (cena.perdida === "quemada") {
+      const t = juego.tiempo - cena.tFin, intensidad = t < 1.2 ? 12 : t < 2.0 ? 4 : 1;
+      for (let i = 0; i < intensidad; i++) {
+        const humo = t > 1.4 && Math.random() < 0.6;
+        juego.particulas.push({ x: azar(MESA.x0, MESA.x1), y: azar(MESA.y0 - 4, MESA.y1), vx: azar(-6, 6), vy: azar(-45, -18),
+          vida: azar(0.3, humo ? 1.4 : 0.7), g: -10,
+          color: humo ? (Math.random() < 0.5 ? "#5a5a64" : "#3a3a44") : ["#ffd23f", "#ff9a3c", "#e83b3b", "#fff4b8"][(Math.random() * 4) | 0] });
       }
     }
-    if (cena.quemada) {                                  // humo saliendo de la mesa
-      if (Math.random() < 0.8) juego.particulas.push({ x: azar(MESA.x0, MESA.x1), y: azar(MESA.y0, MESA.y1), vx: azar(-5, 5), vy: azar(-30, -14),
-        vida: azar(0.8, 1.6), color: Math.random() < 0.5 ? "#5a5a64" : "#3a3a44", g: -6 });
-      if (juego.tiempo - cena.tFin > 2.6) terminarNivel(false, "quemada");
+    if (cena.perdida && juego.tiempo - cena.tFin > 2.8) terminarNivel(false, cena.perdida);
+    if (cena.velas && juego.estado === "estrella" && juego.tiempo - cena.tFin > 3.4) terminarNivel(true);
+  }
+
+  function actualizarPerro(p, dt) {
+    const cena = juego.cena;
+    p.paso += dt;
+    const piernas = cena.platos;
+    if (juego.estado !== "jugando" && p.estado !== "huye") { if (p.estado === "salta") { p.y = 0; p.estado = "pasea"; } return; }
+    if (p.estado === "fuera") {
+      p.t -= dt;
+      if (p.t <= 0) { p.estado = "pasea"; p.t = azar(1.0, 2.2); p.x = p.dir > 0 ? -10 : W + 10; }
+    } else if (p.estado === "pasea") {
+      p.x += p.dir * 22 * dt;
+      if (p.x < 8) p.dir = 1; if (p.x > W - 20) p.dir = -1;
+      p.t -= dt;
+      if (p.t <= 0 && piernas.length) {                 // va por una pierna
+        p.objetivo = piernas[(Math.random() * piernas.length) | 0];
+        p.estado = "va";
+      } else if (p.t <= 0) p.t = azar(0.6, 1.4);
+    } else if (p.estado === "va") {
+      if (!piernas.includes(p.objetivo)) { p.estado = "pasea"; p.t = azar(0.4, 1); return; }
+      const d = p.objetivo.x - p.x;
+      if (Math.abs(d) < 2) { p.estado = "salta"; p.vy = -150; p.y = 0; }
+      else { p.dir = Math.sign(d); p.x += p.dir * 40 * dt; }
+    } else if (p.estado === "salta") {
+      p.vy += 420 * dt; p.y += p.vy * dt;                // y negativo = en el aire
+      if (!p.pierna && p.y < -38 && piernas.includes(p.objetivo)) {
+        piernas.splice(piernas.indexOf(p.objetivo), 1);
+        p.pierna = true;
+        mensaje("¡GUAU!", Math.round(p.x), 150, "#ffb3a8", 0.9); tono(300, 0.08, "square", 0.07); tono(240, 0.1, "square", 0.07, 0.1);
+      }
+      if (p.y >= 0) { p.y = 0; if (p.pierna) { p.estado = "huye"; p.dir = p.x < CX ? -1 : 1; } else { p.estado = "pasea"; p.t = azar(0.4, 1); } }
+    } else if (p.estado === "huye") {
+      p.x += p.dir * 60 * dt;
+      if (p.x < -14 || p.x > W + 14) { p.estado = "fuera"; p.pierna = false; p.dir *= -1; p.t = azar(2.0, 3.6); }
     }
-    if (cena.velas && juego.estado === "estrella" && juego.tiempo - cena.tFin > 3.2) terminarNivel(true);
+  }
+
+  // Al caer al piso: la bolsa de dulces la recoge un niño (nivel 3); lo demás se embarra
+  function cenaAlCaer(v) {
+    if (!juego.cfg.ladrones || v.color !== "bolsa") return false;
+    const desde = v.x < CX ? -14 : W + 14;
+    const bolsaPiso = { x: v.x, tomada: false };
+    juego.cena.ladrones.push({ x: desde, desde, objetivo: v.x, estado: "va", dir: Math.sign(v.x - desde), bolsa: false, paso: 0,
+      bolsaPiso, ropa: ["#e83b3b", "#2fa54a", "#3fa0ff"][(Math.random() * 3) | 0], pelo: "#5a3416" });
+    juego.cena.bolsasPiso = (juego.cena.bolsasPiso || []).concat(bolsaPiso);
+    tono(200, 0.08, "triangle", 0.05);
+    return true;
   }
 
   function resolverComida(v) {
-    const cena = juego.cena, x = Math.round(v.x), y = Math.round(v.y);
+    const cena = juego.cena, c = juego.cfg, x = Math.round(v.x), y = Math.round(v.y), k = v.color;
     const fallar = (txt) => {
       v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
-      sonidos.fallar(); mensaje(txt, Math.min(W - 30, Math.max(30, x)), Math.max(12, y - 12), "#ff8a8a", 0.9);
+      sonidos.fallar(); mensaje(txt, Math.min(W - 34, Math.max(34, x)), Math.max(12, y - 12), "#ff8a8a", 0.9);
+    };
+    const acierto = (txt, cx, cy) => {
+      juego.aciertos++; v.fase = "fin";
+      chispas(cx, cy, "#fff4b8", 10); sonidos.atorar();
+      mensaje(txt, cx, cy - 10, "#ffffff", 0.8);
+      if (cenaCompleta()) ganarCena();
     };
     if (v.bomba) {                                       // la bomba no debe llegar a la mesa
-      if (sobreMesa(x, y)) {
-        v.fase = "fin"; cena.quemada = true; cena.tFin = juego.tiempo; juego.estado = "cenaQuemada";
-        explosion(x, y, 70); mensaje("¡LA CENA SE QUEMÓ!", CX, 100, "#ff8a8a", 3, true);
-        juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
-      } else {
-        v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
-        mensaje("¡ESQUIVADA!", Math.min(W - 24, Math.max(24, x)), Math.max(12, y - 10), "#8affa8", 0.9);
-      }
+      if (sobreMesa(x, y)) { v.fase = "fin"; perderCena("quemada", "¡LA CENA SE QUEMÓ!", x, y); }
+      else { v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0; mensaje("¡ESQUIVADA!", Math.min(W - 24, Math.max(24, x)), Math.max(12, y - 10), "#8affa8", 0.9); }
       return;
     }
-    // ¿un niño se atravesó?
+    if (esBasura(k)) {                                   // la basura se falla y se va sola al bote
+      if (sobreMesa(x, y)) { v.fase = "fin"; cena.platos.push({ x, y, k, basura: true }); perderCena("basura", "¡BASURA EN LA MESA!"); return; }
+      v.fase = "alBote"; v.t = 0; v.x0 = v.x; v.y0b = v.y; juego.descartes++;
+      mensaje("¡A LA BASURA!", Math.min(W - 30, Math.max(30, x)), Math.max(12, y - 10), "#8affa8", 0.9);
+      return;
+    }
+    // niños que cruzan (nivel 1) y perritos saltando (nivel 4)
     const nino = cena.ninos.find(n => n.espera <= 0 && Math.abs(x - n.x) <= 6 && y >= n.pie - 21 && y <= n.pie);
     if (nino) {
       nino.atrapa = 0.5; v.fase = "cayendo"; v.vx = nino.dir * azar(40, 70); v.vy = -60;
@@ -656,21 +812,43 @@
       mensaje("¡UN NIÑO LA TIRÓ!", Math.min(W - 34, Math.max(34, x)), Math.max(12, y - 14), "#ffb3a8", 1);
       return;
     }
-    if (!sobreMesa(x, y)) { fallar("¡NO LLEGÓ A LA MESA!"); return; }
-    // Cayó en la mesa: el platillo se acomoda en el lugar libre más cercano
-    const libres = LUGARES.filter(([lx, ly]) => !cena.comidas.some(c => c.x === lx && c.y === ly));
-    const [lx, ly] = libres.sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
-    cena.comidas.push({ x: lx, y: ly, tipo: v.color % COMIDAS.length });
-    chispas(lx, ly, "#ffffff", 6);
-    juego.aciertos++; v.fase = "fin";
-    chispas(x, y, "#fff4b8", 10); sonidos.atorar();
-    mensaje(`¡${COMIDAS[v.color % COMIDAS.length].nombre}!`, x, y - 10, "#ffffff", 0.8);
-    if (cena.comidas.length >= juego.cfg.meta) {         // ¡cena completa! se prenden las velas
-      cena.velas = true; cena.tFin = juego.tiempo; juego.estado = "estrella";
-      juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
-      for (const vx of VELAS) chispas(vx, 134, "#ffd23f", 16);
-      sonidos.estrella(); mensaje("¡A COMER!", CX, 104, "#ffd23f", 4, true);
+    const perro = cena.perros.find(p => p.estado === "salta" && Math.abs(x - p.x) <= 8 && Math.abs(y - (190 + p.y)) <= 8);
+    if (perro) { v.fase = "fin"; perro.pierna = true; mensaje("¡LA ATRAPÓ EL PERRITO!", CX, 120, "#ffb3a8", 1); tono(300, 0.08, "square", 0.07); return; }
+
+    if (c.gigantes) {                                    // nivel 6: hay que darle de comer a alguien
+      const p = cena.personas.find(p => Math.abs(x - p.x) <= 15 && y >= 80 && y <= 142);
+      if (!p) { fallar("¡DÁSELO A ALGUIEN!"); return; }
+      if (p.hambre <= 0) { fallar("¡YA NO PUEDE MÁS!"); return; }
+      p.hambre--; p.come = 0.8;
+      tono(330, 0.06, "square", 0.05); tono(392, 0.06, "square", 0.05, 0.12);
+      acierto(p.hambre ? "¡ÑAM!" : "¡SATISFECHO!", p.x, 96);
+      return;
     }
+    if (c.centro === "olla") {                           // nivel 5: sólo fruta al ponche
+      if (enOlla(x, y)) {
+        if (!esFruta(k)) { v.fase = "fin"; cena.enOlla.push({ k, mala: true }); perderCena("ponche", "¡HAS ARRUINADO EL PONCHE!"); return; }
+        cena.enOlla.push({ k, dx: Math.round(azar(-9, 9)) });
+        for (let i = 0; i < 8; i++) juego.particulas.push({ x: OLLA.x + azar(-8, 8), y: OLLA.y - 14, vx: azar(-30, 30), vy: azar(-60, -20), vida: 0.5, color: "#c0603a", g: 200 });
+        acierto(`¡${ITEMS[k]} AL PONCHE!`, OLLA.x, OLLA.y - 16);
+      } else if (esFruta(k)) fallar("¡AL PONCHE, NO A LA MESA!");
+      else {                                             // lo que no es fruta, bien lejos del ponche
+        juego.descartes++; v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
+        mensaje("¡BIEN, LEJOS DEL PONCHE!", Math.min(W - 46, Math.max(46, x)), Math.max(12, y - 12), "#8affa8", 0.9);
+      }
+      return;
+    }
+    if (!sobreMesa(x, y)) { fallar("¡NO LLEGÓ A LA MESA!"); return; }
+    if (c.ladrones) {                                    // nivel 3: la bolsa es para el siguiente sin aguinaldo
+      const p = cena.personas.filter(p => !p.bolsa).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+      p.bolsa = true;
+      acierto("¡AGUINALDO!", p.x, 150);
+      return;
+    }
+    // el platillo se acomoda en el lugar libre más cercano
+    const libres = LUGARES.filter(([lx, ly]) => !cena.platos.some(p => p.x === lx && p.y === ly));
+    const [lx, ly] = libres.sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
+    cena.platos.push({ x: lx, y: ly, k });
+    acierto(`¡${ITEMS[k]}!`, lx, ly);
   }
 
   // ------------------------------------------------------------------ Modo Piñata
@@ -1005,7 +1183,8 @@
   function actualizar(dt) {
     juego.tiempo += dt;
     juego.faseL += dt * juego.cfg.velLanzador;
-    juego.faseF += dt * juego.cfg.velFuerza;
+    // la barra de fuerza varía un poco su ritmo para que la mira no repita siempre el mismo recorrido
+    juego.faseF += dt * juego.cfg.velFuerza * (1 + 0.14 * Math.sin(juego.tiempo * 0.41));
 
     for (const c of copos) {
       c.y += c.v * dt; c.x += Math.sin(juego.tiempo + c.f) * 6 * dt + juego.viento * 0.4 * dt;
@@ -1014,6 +1193,14 @@
     }
 
     for (const v of juego.vuelos) {
+      if (v.fase === "alBote") {                       // la basura vuela sola al bote
+        v.t += dt / 0.8;
+        const t = Math.min(1, v.t);
+        v.x = v.x0 + (BOTE.x - v.x0) * t; v.y = v.y0b + (BOTE.y - 18 - v.y0b) * t - Math.sin(Math.PI * t) * 40;
+        if (juego.cena) juego.cena.bote.tapa = 0.6;
+        if (t >= 1) { v.fase = "fin"; tono(180, 0.08, "square", 0.06); tono(140, 0.1, "square", 0.06, 0.06); chispas(BOTE.x, BOTE.y - 18, "#9a9aa8", 6); }
+        continue;
+      }
       if (v.fase === "subiendo") {
         v.vy += GRAVEDAD * dt; v.x += v.vx * dt; v.y += v.vy * dt;
         if (v.vy >= 0) resolverEnLaCima(v);
@@ -1022,6 +1209,7 @@
         if (v.y >= SUELO + 6) {
           v.fase = "fin";
           if (v.bomba) { explosion(v.x, SUELO + 4, 35); if (juego.estado === "jugando") sonidos.esquivada(); continue; }
+          if (v.tipo === "comida" && !v.bomba && juego.modo === "cena" && cenaAlCaer(v)) continue;
           if (v.tipo === "comida" && !v.bomba) {    // la comida se embarra en el piso
             for (let i = 0; i < 10; i++) juego.particulas.push({ x: v.x, y: SUELO + 4, vx: azar(-40, 40), vy: azar(-50, -10), vida: 0.6,
               color: ["#e8d27a", "#a0522d", "#ffd23f", "#ffffff"][i % 4], g: 220 });
@@ -1110,7 +1298,7 @@
 
     if (juego.estado === "jugando" && juego.tirosRestantes <= 0 && juego.vuelos.length === 0
         && (juego.modo === "pinata" ? !juego.pinata.rota
-            : juego.modo === "cena" ? juego.cena.comidas.length < juego.cfg.meta
+            : juego.modo === "cena" ? !cenaCompleta()
             : juego.arboles.some(a => a.puestos < a.meta))) {
       terminarNivel(false);
     }
@@ -1212,108 +1400,209 @@
   // ---------------- Cena Navideña
   const VENTANAS = [[18, 34, 40, 46], [102, 34, 40, 46]];          // [x, y, ancho, alto]
   const enVentana = (x, y) => VENTANAS.some(([vx, vy, vw, vh]) => x > vx + 1 && x < vx + vw - 2 && y > vy + 1 && y < vy + vh - 2);
+
+  // Pared, ventanas, piso y tapete (las personas se dibujan encima y la mesa después)
   const capaComedor = crearCapa(g => {
-    // pared con papel tapiz a rayas
     for (let x = 0; x < W; x++) p2(g, (x >> 2) % 2 ? "#7a3b2e" : "#6e3428", x, 0, 1, 170);
     for (let y = 8; y < 150; y += 12) for (let x = (y >> 2) % 8; x < W; x += 8) p2(g, "#8e4a3a", x, y);   // florecitas
-    // lambrín de madera y zoclo
     p2(g, "#5a3a24", 0, 150, W, 20); for (let x = 0; x < W; x += 16) p2(g, "#4a2e1c", x, 150, 1, 20); p2(g, "#7a5434", 0, 150, W, 1);
-    // ventanas con la noche nevada
     for (const [vx, vy, vw, vh] of VENTANAS) {
       p2(g, "#f4f1e8", vx - 2, vy - 2, vw + 4, vh + 4);
       for (let y = 0; y < vh; y++) p2(g, y < vh * 0.5 ? "#16204f" : "#1d2b60", vx, vy + y, vw, 1);
-      p2(g, "#dfe8f5", vx, vy + vh - 6, vw, 6);                                     // nieve afuera
-      p2(g, "#f4f1e8", vx + (vw >> 1) - 1, vy, 2, vh); p2(g, "#f4f1e8", vx, vy + (vh >> 1) - 1, vw, 2);   // marco en cruz
-      p2(g, "#2c3f7a", vx + 4, vy + vh - 12, 10, 6); p2(g, "#ffd23f", vx + 6, vy + vh - 10, 2, 2);         // casita lejana
-      p2(g, "#c8323a", vx - 4, vy - 4, vw + 8, 3);                                  // cortinero
+      p2(g, "#dfe8f5", vx, vy + vh - 6, vw, 6);
+      p2(g, "#f4f1e8", vx + (vw >> 1) - 1, vy, 2, vh); p2(g, "#f4f1e8", vx, vy + (vh >> 1) - 1, vw, 2);
+      p2(g, "#2c3f7a", vx + 4, vy + vh - 12, 10, 6); p2(g, "#ffd23f", vx + 6, vy + vh - 10, 2, 2);
+      p2(g, "#c8323a", vx - 4, vy - 4, vw + 8, 3);
     }
-    // guirnalda en la pared
     for (let x = 0; x < W; x++) { const y = 12 + Math.round(Math.sin(x / W * Math.PI * 3) * 3); p2(g, "#1e7a3a", x, y, 1, 3); if (x % 3 === 0) p2(g, "#2fa54a", x, y - 1); }
-    // piso de duela
     for (let y = 170; y < H; y++) p2(g, (y >> 3) % 2 ? "#8a5a32" : "#7e522e", 0, y, W, 1);
     for (let y = 170; y < H; y += 8) for (let x = ((y >> 3) % 2) * 20; x < W; x += 40) p2(g, "#5e3c20", x, y, 1, 8);
     p2(g, "#4a2e1c", 0, 170, W, 1);
-    // tapete bajo la mesa
     p2(g, "#9e1f2a", 14, 186, 132, 14); p2(g, "#c8323a", 16, 188, 128, 10);
     for (let x = 16; x < 144; x += 4) p2(g, "#ffd23f", x, 192, 2, 2);
-    // la mesa: patas, faldón del mantel y superficie
-    p2(g, "#5a3416", 30, 170, 4, 26); p2(g, "#5a3416", 126, 170, 4, 26); p2(g, "#3e2410", 33, 170, 1, 26); p2(g, "#3e2410", 129, 170, 1, 26);
-    p2(g, "#c8323a", MESA.x0 - 4, MESA.y1 + 1, MESA.x1 - MESA.x0 + 9, 12);
-    for (let x = MESA.x0 - 4; x <= MESA.x1 + 4; x += 2) p2(g, x % 4 ? "#ffffff" : "#f4f1e8", x, MESA.y1 + 12, 1, 2);   // encaje
-    p2(g, "#9e1f2a", MESA.x0 - 4, MESA.y1 + 1, MESA.x1 - MESA.x0 + 9, 1);
-    p2(g, "#f4f1e8", MESA.x0 - 4, MESA.y0 - 2, MESA.x1 - MESA.x0 + 9, MESA.y1 - MESA.y0 + 3);
-    p2(g, "#e0dccf", MESA.x0 - 4, MESA.y1, MESA.x1 - MESA.x0 + 9, 1);
-    p2(g, "#c8323a", MESA.x0 - 4, MESA.y0 + 6, MESA.x1 - MESA.x0 + 9, 6);              // camino de mesa
-    for (let x = MESA.x0 - 4; x <= MESA.x1 + 4; x += 6) p2(g, "#ffd23f", x, MESA.y0 + 8, 2, 2);
-    // charola y pavo horneado al centro
-    for (let dx = -18; dx <= 18; dx++) { const h = Math.round(Math.sqrt(Math.max(0, 1 - (dx / 18) ** 2)) * 4); p2(g, "#c0c8d8", PAVO.x + dx, PAVO.y + 3 - h, 1, h * 2 + 1); }
-    for (let dy = -7; dy <= 5; dy++) for (let dx = -12; dx <= 12; dx++) {
-      if ((dx / 12) ** 2 + (dy / 7) ** 2 > 1) continue;
-      let c = "#b8642a"; if (dy < -3 && dx < 4) c = "#e0954a"; if (dx + dy > 8 || dy > 3) c = "#8a4418"; if ((dx * 5 + dy * 3) % 11 === 0) c = "#d0803a";
-      p2(g, c, PAVO.x + dx, PAVO.y - 2 + dy, 1, 1);
-    }
-    for (const sx of [-1, 1]) {                                                     // piernas con su papelito
-      p2(g, "#a0522d", PAVO.x + sx * 12 - (sx > 0 ? 0 : 3), PAVO.y - 3, 4, 4); p2(g, "#8a4418", PAVO.x + sx * 12 - (sx > 0 ? 0 : 3), PAVO.y, 4, 1);
-      p2(g, "#ffffff", PAVO.x + sx * 16 - (sx > 0 ? 0 : 1), PAVO.y - 4, 2, 3); p2(g, "#e8e8e8", PAVO.x + sx * 17 - (sx > 0 ? 0 : 1), PAVO.y - 5, 1, 1);
-    }
-    for (const [hx, hy, c] of [[-6, -9, "#2fa54a"], [5, -9, "#e83b3b"], [0, -10, "#2fa54a"], [-14, 3, "#e83b3b"], [14, 3, "#2fa54a"]]) p2(g, c, PAVO.x + hx, PAVO.y + hy, 2, 2);
-    // candelabros con las velas (apagadas)
-    for (const vx of VELAS) {
-      p2(g, "#c98a12", vx - 3, 150, 7, 2); p2(g, "#ffd23f", vx - 1, 144, 3, 6); p2(g, "#c98a12", vx - 2, 143, 5, 1);
-      p2(g, "#f4f1e8", vx - 1, 134, 3, 9); p2(g, "#d8d2c0", vx + 1, 134, 1, 9); p2(g, "#2a2a30", vx, 132, 1, 2);
-    }
   });
 
-  function dibujarComida(tipo, x, y, escala = 1) {
-    x = Math.round(x); y = Math.round(y);
-    const E = escala < 0.9 ? 1 : 2;                  // en la mesa y en el aire se ve al doble
-    const q = (c, dx, dy, w = 1, h = 1) => px(c, x + dx * E, y + dy * E, w * E, h * E);
-    if (tipo === 0) {            // tamal en su hoja
-      q("#a89040", -4, -1, 9, 4); q("#e8d27a", -3, -1, 7, 3); q("#f4e6a0", -2, -1, 3, 1); q("#6a5a20", -2, -1, 1, 3); q("#6a5a20", 2, -1, 1, 3);
-    } else if (tipo === 1) {     // taza de ponche
-      q("#c8323a", -3, -2, 6, 5); q("#9e1f2a", -3, 2, 6, 1); q("#8a4a1a", -2, -2, 4, 1); q("#c8323a", 3, -1, 2, 1); q("#c8323a", 4, 0, 1, 2);
-      q("#a0522d", 1, -4, 1, 3); q("#ffffff", -2, 0, 1, 1);
-    } else if (tipo === 2) {     // buñuelo con azúcar
-      q("#c98a12", -4, -1, 9, 3); q("#e8b04a", -3, -2, 7, 1); q("#ffe08a", -2, -1, 1, 1); q("#ffffff", 1, -1, 1, 1); q("#ffffff", -1, 0, 1, 1); q("#ffffff", 3, -1, 1, 1);
-    } else if (tipo === 3) {     // ensalada de manzana en tazón
-      q("#ffffff", -4, 0, 9, 3); q("#c0c8d8", -3, 2, 7, 1); q("#ffd0ef", -3, -1, 7, 1); q("#e83b3b", -2, -1, 1, 1); q("#7dff5a", 1, -2, 1, 1); q("#ffffff", 2, -1, 1, 1);
-    } else {                     // pan (bolillo)
-      q("#a0522d", -4, -1, 9, 3); q("#c98a42", -3, -2, 7, 1); q("#e0a860", -2, -1, 2, 1); q("#7a3e1a", -1, -1, 1, 2); q("#7a3e1a", 2, -1, 1, 2);
+  // La mesa con lo que va al centro (pavo, rosca o olla de ponche) y las velas; se guarda una por variante
+  const cacheMesas = new Map();
+  function capaMesa(centro, servida) {
+    const clave = centro + (servida ? "+" : "");
+    if (cacheMesas.has(clave)) return cacheMesas.get(clave);
+    const capa = crearCapa(g => {
+      p2(g, "#5a3416", 30, 170, 4, 26); p2(g, "#5a3416", 126, 170, 4, 26); p2(g, "#3e2410", 33, 170, 1, 26); p2(g, "#3e2410", 129, 170, 1, 26);
+      p2(g, "#c8323a", MESA.x0 - 4, MESA.y1 + 1, MESA.x1 - MESA.x0 + 9, 12);
+      for (let x = MESA.x0 - 4; x <= MESA.x1 + 4; x += 2) p2(g, x % 4 ? "#ffffff" : "#f4f1e8", x, MESA.y1 + 12, 1, 2);
+      p2(g, "#9e1f2a", MESA.x0 - 4, MESA.y1 + 1, MESA.x1 - MESA.x0 + 9, 1);
+      p2(g, "#f4f1e8", MESA.x0 - 4, MESA.y0 - 2, MESA.x1 - MESA.x0 + 9, MESA.y1 - MESA.y0 + 3);
+      p2(g, "#e0dccf", MESA.x0 - 4, MESA.y1, MESA.x1 - MESA.x0 + 9, 1);
+      p2(g, "#c8323a", MESA.x0 - 4, MESA.y0 + 6, MESA.x1 - MESA.x0 + 9, 6);
+      for (let x = MESA.x0 - 4; x <= MESA.x1 + 4; x += 6) p2(g, "#ffd23f", x, MESA.y0 + 8, 2, 2);
+      if (centro === "pavo") {
+        for (let dx = -18; dx <= 18; dx++) { const h = Math.round(Math.sqrt(Math.max(0, 1 - (dx / 18) ** 2)) * 4); p2(g, "#c0c8d8", PAVO.x + dx, PAVO.y + 3 - h, 1, h * 2 + 1); }
+        for (let dy = -7; dy <= 5; dy++) for (let dx = -12; dx <= 12; dx++) {
+          if ((dx / 12) ** 2 + (dy / 7) ** 2 > 1) continue;
+          let c = "#b8642a"; if (dy < -3 && dx < 4) c = "#e0954a"; if (dx + dy > 8 || dy > 3) c = "#8a4418"; if ((dx * 5 + dy * 3) % 11 === 0) c = "#d0803a";
+          p2(g, c, PAVO.x + dx, PAVO.y - 2 + dy, 1, 1);
+        }
+        for (const sx of [-1, 1]) {
+          p2(g, "#a0522d", PAVO.x + sx * 12 - (sx > 0 ? 0 : 3), PAVO.y - 3, 4, 4); p2(g, "#8a4418", PAVO.x + sx * 12 - (sx > 0 ? 0 : 3), PAVO.y, 4, 1);
+          p2(g, "#ffffff", PAVO.x + sx * 16 - (sx > 0 ? 0 : 1), PAVO.y - 4, 2, 3); p2(g, "#e8e8e8", PAVO.x + sx * 17 - (sx > 0 ? 0 : 1), PAVO.y - 5, 1, 1);
+        }
+        for (const [hx, hy, c] of [[-6, -9, "#2fa54a"], [5, -9, "#e83b3b"], [0, -10, "#2fa54a"], [-14, 3, "#e83b3b"], [14, 3, "#2fa54a"]]) p2(g, c, PAVO.x + hx, PAVO.y + hy, 2, 2);
+      } else if (centro === "rosca") {
+        // rosca de reyes: óvalo dorado con ate de colores y azúcar
+        for (let dy = -7; dy <= 7; dy++) for (let dx = -17; dx <= 17; dx++) {
+          const e = (dx / 17) ** 2 + (dy / 7) ** 2, h = (dx / 9) ** 2 + (dy / 3) ** 2;
+          if (e > 1 || h < 1) continue;
+          let c = dy < 0 ? "#e0a050" : "#c07830"; if (e > 0.8) c = "#9a5a20";
+          p2(g, c, PAVO.x + dx, PAVO.y + dy, 1, 1);
+        }
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2, rx = Math.round(Math.cos(a) * 13), ry = Math.round(Math.sin(a) * 5);
+          p2(g, ["#e83b3b", "#2fa54a", "#ff9a3c", "#ffd23f"][i % 4], PAVO.x + rx - 1, PAVO.y + ry - 1, 3, 1);
+          p2(g, "#fff8e0", PAVO.x + rx + (i % 2 ? 2 : -3), PAVO.y + ry, 1, 1);
+        }
+      } else if (centro === "olla") {
+        // olla de barro con ponche
+        for (let dy = -10; dy <= 10; dy++) for (let dx = -20; dx <= 20; dx++) {
+          if ((dx / 20) ** 2 + (dy / 10) ** 2 > 1) continue;
+          let c = "#a0482a"; if (dx + dy > 10) c = "#7a321c"; if (dy < -4 && dx < -6) c = "#c0603a";
+          if (dy === -2 || dy === 3) c = "#f4f1e8";                                   // dibujo pintado
+          p2(g, c, OLLA.x + dx, OLLA.y + dy, 1, 1);
+        }
+        p2(g, "#7a321c", OLLA.x - 24, OLLA.y - 5, 5, 3); p2(g, "#7a321c", OLLA.x + 20, OLLA.y - 5, 5, 3);   // asas
+        for (let dx = -16; dx <= 16; dx++) { const h = Math.round(Math.sqrt(1 - (dx / 16) ** 2) * 3); p2(g, "#5a1e10", OLLA.x + dx, OLLA.y - 12 - h, 1, h * 2 + 1); }
+        for (let dx = -14; dx <= 14; dx++) { const h = Math.round(Math.sqrt(1 - (dx / 14) ** 2) * 2); p2(g, "#b0502a", OLLA.x + dx, OLLA.y - 12 - h, 1, h * 2 + 1); }
+        p2(g, "#e0a050", OLLA.x - 6, OLLA.y - 13, 3, 1); p2(g, "#e0a050", OLLA.x + 5, OLLA.y - 12, 2, 1);
+      }
+      if (servida) {                                       // mesa ya servida: platitos a los lados
+        for (const [sx, sy, k] of [[46, 145, "tamal"], [114, 145, "pan"], [58, 155, "ponche"], [102, 155, "ensalada"]]) dibujarItemEn(g, k, sx, sy);
+      }
+      for (const vx of VELAS) {
+        p2(g, "#c98a12", vx - 3, 150, 7, 2); p2(g, "#ffd23f", vx - 1, 144, 3, 6); p2(g, "#c98a12", vx - 2, 143, 5, 1);
+        p2(g, "#f4f1e8", vx - 1, 134, 3, 9); p2(g, "#d8d2c0", vx + 1, 134, 1, 9); p2(g, "#2a2a30", vx, 132, 1, 2);
+      }
+    });
+    cacheMesas.set(clave, capa);
+    return capa;
+  }
+
+  // Dibuja un objeto de la cena con pixeles de E x E (E=2 en la mesa y en el aire)
+  function pintarItem(pix, k, x, y, E) {
+    const q = (c, dx, dy, w = 1, h = 1) => pix(c, x + dx * E, y + dy * E, w * E, h * E);
+    switch (k) {
+      case "tamal": q("#a89040", -4, -1, 9, 4); q("#e8d27a", -3, -1, 7, 3); q("#f4e6a0", -2, -1, 3, 1); q("#6a5a20", -2, -1, 1, 3); q("#6a5a20", 2, -1, 1, 3); break;
+      case "ponche": q("#c8323a", -3, -2, 6, 5); q("#9e1f2a", -3, 2, 6, 1); q("#8a4a1a", -2, -2, 4, 1); q("#c8323a", 3, -1, 2, 1); q("#c8323a", 4, 0, 1, 2); q("#a0522d", 1, -4, 1, 3); break;
+      case "bunuelo": q("#c98a12", -4, -1, 9, 3); q("#e8b04a", -3, -2, 7, 1); q("#ffffff", 1, -1, 1, 1); q("#ffffff", -1, 0, 1, 1); q("#ffffff", 3, -1, 1, 1); break;
+      case "ensalada": q("#ffffff", -4, 0, 9, 3); q("#c0c8d8", -3, 2, 7, 1); q("#ffd0ef", -3, -1, 7, 1); q("#e83b3b", -2, -1, 1, 1); q("#7dff5a", 1, -2, 1, 1); break;
+      case "pan": q("#a0522d", -4, -1, 9, 3); q("#c98a42", -3, -2, 7, 1); q("#e0a860", -2, -1, 2, 1); q("#7a3e1a", -1, -1, 1, 2); q("#7a3e1a", 2, -1, 1, 2); break;
+      case "chocolate": q("#f4f1e8", -3, -2, 6, 5); q("#d8d2c0", -3, 2, 6, 1); q("#5a2e14", -2, -2, 4, 1); q("#f4f1e8", 3, -1, 2, 1); q("#f4f1e8", 4, 0, 1, 2);
+                        q("#e83b3b", -2, 0, 4, 1); q("#ffffff", -1, -3, 1, 1); q("#ffffff", 1, -4, 1, 1); break;
+      case "cascara": q("#ffd23f", -1, -2, 2, 3); q("#ffd23f", -3, 0, 2, 2); q("#ffd23f", 1, 0, 2, 2); q("#8a6a10", -1, -3, 2, 1); q("#5a4a10", -3, 1, 1, 1); break;
+      case "papel": q("#e8e8f0", -3, -2, 6, 5); q("#b8b8c8", -2, -1, 2, 1); q("#b8b8c8", 0, 1, 2, 1); q("#9a9aaa", 2, -2, 1, 2); break;
+      case "lata": q("#9a9aa8", -2, -3, 4, 6); q("#e83b3b", -2, -1, 4, 2); q("#c8c8d8", -2, -3, 4, 1); q("#6a6a78", 1, -2, 1, 4); break;
+      case "espina": q("#f4f1e8", -4, 0, 8, 1); for (let i = -3; i <= 2; i += 2) { q("#f4f1e8", i, -2, 1, 2); q("#f4f1e8", i, 1, 1, 2); } q("#d8d2c0", 4, -1, 1, 3); break;
+      case "bolsa": q("#d8b07a", -3, -2, 6, 6); q("#b08850", 2, -2, 1, 6); q("#e83b3b", -3, -1, 6, 1); q("#ff7ad1", -2, -4, 2, 2); q("#3fa0ff", 0, -4, 1, 2); q("#ffd23f", 1, -3, 1, 1); break;
+      case "pierna": q("#a0522d", -3, -2, 5, 4); q("#c87a3a", -2, -2, 3, 1); q("#7a3e1a", -3, 1, 5, 1); q("#f4f1e8", 2, -1, 3, 1); q("#ffffff", 4, -2, 1, 1); q("#ffffff", 4, 0, 1, 1); break;
+      case "naranja": q("#ff9a3c", -2, -2, 4, 4); q("#ffc070", -1, -2, 1, 1); q("#c0601a", 1, 1, 1, 1); q("#2fa54a", 0, -3, 1, 1); break;
+      case "manzana": q("#e83b3b", -2, -2, 4, 4); q("#ff8a8a", -1, -2, 1, 1); q("#9e1f2a", 1, 1, 1, 1); q("#5a3416", 0, -3, 1, 1); q("#2fa54a", 1, -3, 1, 1); break;
+      case "guayaba": q("#c8d84a", -2, -2, 4, 4); q("#e8f08a", -1, -2, 1, 1); q("#8aa020", 1, 1, 1, 1); q("#5a3416", 0, -3, 1, 1); break;
+      case "cana": q("#c8a050", -1, -4, 2, 8); q("#8a6a20", -1, -2, 2, 1); q("#8a6a20", -1, 1, 2, 1); q("#e8d08a", -1, -4, 1, 8); break;
+      case "tejocote": q("#ff9a3c", -1, -1, 3, 3); q("#ffc070", -1, -1, 1, 1); q("#c0601a", 1, 1, 1, 1); break;
     }
   }
+  const dibujarItem = (k, x, y, escala = 1) => pintarItem(px, k, Math.round(x), Math.round(y), escala < 0.9 ? 1 : 2);
+  const dibujarItemEn = (g, k, x, y) => pintarItem((c, a, b, w, h) => p2(g, c, a, b, w, h), k, x, y, 2);
 
   function dibujarNino(n) {
     if (n.espera > 0 && (n.x < -10 || n.x > W + 10)) return;
     const x = Math.round(n.x), y = Math.round(n.pie), d = n.dir;
     const corre = Math.floor(n.paso * 9) % 2;
-    // piernas que corren
     px("#2c3f7a", x - 3, y - 7, 2, corre ? 6 : 7); px("#2c3f7a", x + 1, y - 7, 2, corre ? 7 : 6);
     px("#2a2a30", x - 3 + (corre ? -1 : 0), y - 1, 3, 1); px("#2a2a30", x + 1 + (corre ? 0 : 1), y - 1, 3, 1);
-    // suéter navideño
     px(n.ropa, x - 4, y - 15, 8, 8); px("#ffffff", x - 4, y - 12, 8, 1); px("#ffffff", x - 2, y - 10, 1, 1); px("#ffffff", x + 1, y - 10, 1, 1);
-    // brazos (arriba si atrapó comida)
     if (n.atrapa > 0) { px(n.ropa, x - 6, y - 20, 2, 6); px(n.ropa, x + 4, y - 20, 2, 6); px("#f0c8a0", x - 6, y - 21, 2, 1); px("#f0c8a0", x + 4, y - 21, 2, 1); }
     else { px(n.ropa, x - 5 + (corre ? 0 : -1), y - 14, 2, 5); px(n.ropa, x + 3 + (corre ? 1 : 0), y - 14, 2, 5); }
-    // cabeza
     px("#f0c8a0", x - 3, y - 21, 6, 6); px(n.pelo, x - 3, y - 22, 6, 2); px(n.pelo, x - 3 - (d > 0 ? 1 : -6), y - 21, 1, 3);
     px("#000000", x + (d > 0 ? 1 : -2), y - 19, 1, 1); px("#d06060", x + (d > 0 ? 1 : -2), y - 17, 1, 1);
-    px("#e83b3b", x - 3, y - 24, 6, 2); px("#ffffff", x + (d > 0 ? -4 : 3), y - 23, 2, 2);    // gorrito
+    px("#e83b3b", x - 3, y - 24, 6, 2); px("#ffffff", x + (d > 0 ? -4 : 3), y - 23, 2, 2);
+    if (n.bolsa) dibujarItem("bolsa", x + d * 5, y - 12, 0.5);
+  }
+
+  function dibujarPerro(p) {
+    if (p.estado === "fuera") return;
+    const x = Math.round(p.x), y = 192 + Math.round(p.y), d = p.dir, [c, m] = p.pelaje;
+    const anda = Math.floor(p.paso * 10) % 2;
+    px(c, x - 5, y - 6, 10, 4);                                   // cuerpo
+    px(m, x - 2 * d - 1, y - 6, 3, 2);                            // mancha
+    px(c, x - 4, y - 2, 1, anda ? 2 : 1); px(c, x - 2, y - 2, 1, anda ? 1 : 2); px(c, x + 2, y - 2, 1, anda ? 2 : 1); px(c, x + 3, y - 2, 1, anda ? 1 : 2);
+    const hx = x + 5 * d;                                         // cabeza
+    px(c, hx - 2, y - 9, 5, 4); px(m, hx - 2 * d - 1, y - 9, 1, 4); px(m, hx + 2 * d, y - 9 + 1, 1, 3);   // orejas
+    px("#000", hx + d, y - 8); px("#000", hx + 3 * d, y - 6);    // ojo y nariz
+    const cola = Math.floor(p.paso * 12) % 2 ? -1 : 0;
+    px(c, x - 6 * d, y - 8 + cola, 1, 3);
+    if (p.pierna) dibujarItem("pierna", hx + 3 * d, y - 6, 0.5);
+  }
+
+  function dibujarPersona(p, gigante) {
+    const E = gigante ? 3 : 1, x = p.x, y = MESA.y0 + 1;           // se ve de la cintura para arriba, detrás de la mesa
+    const q = (c, dx, dy, w = 1, h = 1) => px(c, x + dx * E, y + dy * E, w * E, h * E);
+    q(p.ropa, -5, -11, 10, 11); q("#ffffff", -5, -7, 10, 1); q("#ffffff", -3, -5, 1, 1); q("#ffffff", 2, -5, 1, 1);   // suéter
+    q("#f0c8a0", -1, -12, 2, 1);                                                 // cuello
+    q("#f0c8a0", -3, -18, 6, 6); q(p.pelo, -3, -19, 6, 2); q(p.pelo, -4, -18, 1, 4); q(p.pelo, 3, -18, 1, 4);   // cara y pelo
+    q("#000000", -2, -16, 1, 1); q("#000000", 1, -16, 1, 1);                     // ojos
+    const lleno = p.total > 0 && p.hambre <= 0;
+    if (p.come > 0 && Math.floor(p.come * 10) % 2) q("#7a1a1a", -1, -14, 2, 2);  // masticando
+    else if (lleno || !gigante) { q("#c04040", -1, -14, 2, 1); q("#c04040", -2, -15, 1, 1); q("#c04040", 1, -15, 1, 1); }   // sonrisa
+    else q("#7a1a1a", -1, -14, 2, 1);                                             // con hambre
+    if (lleno) { q("#ff8a8a", -3, -15, 1, 1); q("#ff8a8a", 2, -15, 1, 1); }      // cachetes rosados
+    if (p.gorro) { q("#e83b3b", -3, -21, 6, 2); q("#e83b3b", -1, -23, 3, 2); q("#ffffff", -3, -19, 6, 1); q("#ffffff", 2, -24, 2, 2); }
+    if (gigante) {                                                               // barra de hambre
+      const ancho = 26, bx = x - ancho / 2, by = y - 26 * E - 4;
+      px("#160c2a", bx - 1, by - 1, ancho + 2, 6);
+      const seg = ancho / p.total;
+      for (let i = 0; i < p.total; i++) {
+        const lleno_i = i < p.total - p.hambre;
+        px(lleno_i ? (lleno ? "#5aff7a" : "#ffd23f") : "#4a2a3a", Math.round(bx + i * seg) + 1, by, Math.max(1, Math.round(seg) - 2), 4);
+      }
+      if (lleno && Math.floor(juego.tiempo * 2) % 2) { px("#ff7ad1", x - 2, by - 6, 1, 1); px("#ff7ad1", x + 1, by - 6, 1, 1); px("#ff7ad1", x - 2, by - 5, 4, 1); px("#ff7ad1", x - 1, by - 4, 2, 1); }
+    }
+  }
+
+  function dibujarBote() {
+    const x = BOTE.x, y = BOTE.y, abierta = juego.cena && juego.cena.bote.tapa > 0;
+    px("#6a6a78", x - 7, y - 16, 14, 16); px("#8a8a98", x - 6, y - 16, 3, 16); px("#4a4a58", x + 4, y - 16, 3, 16);
+    for (let i = -5; i <= 5; i += 3) px("#5a5a68", x + i, y - 14, 1, 12);
+    if (abierta) { px("#9a9aa8", x - 9, y - 24, 3, 8); px("#9a9aa8", x - 8, y - 25, 10, 2); }
+    else { px("#9a9aa8", x - 8, y - 18, 16, 3); px("#6a6a78", x - 2, y - 20, 4, 2); }
   }
 
   function dibujarEscenaCena() {
-    const cena = juego.cena;
-    for (const c of (cena ? cena.comidas : [])) dibujarComida(c.tipo, c.x, c.y);
-    if (cena && cena.quemada) {                          // todo chamuscado
-      for (let y = MESA.y0 - 10; y <= MESA.y1; y++) for (let x = MESA.x0 - 4; x <= MESA.x1 + 4; x++)
-        if ((x * 7 + y * 3) % 4 !== 0) px((x + y) % 5 ? "#1a0f08" : "#3a2416", x, y);
+    const cena = juego.cena, c = juego.cfg;
+    if (cena) for (const p of cena.personas) dibujarPersona(p, c.gigantes);
+    ctx.drawImage(capaMesa(c.centro || "pavo", !!c.servida), 0, 0);
+    if (!cena) return;
+    for (const p of cena.platos) dibujarItem(p.k, p.x, p.y);
+    for (const p of cena.personas) if (p.bolsa) dibujarItem("bolsa", p.x, 152);
+    if (c.centro === "olla") for (const f of cena.enOlla) {           // frutas flotando en el ponche
+      if (f.mala) dibujarItem("tamal", OLLA.x, OLLA.y - 13, 0.5);
+      else dibujarItem(f.k, OLLA.x + f.dx, OLLA.y - 13 + Math.round(Math.sin(juego.tiempo * 3 + f.dx) * 0.6), 0.5);
     }
-    for (const vx of VELAS) {                            // llamitas de las velas
-      if (!cena || !cena.velas) continue;
+    if (cena.perdida === "quemada") {                             // todo chamuscado
+      const t = Math.min(1, (juego.tiempo - cena.tFin) * 0.9);
+      for (let y = MESA.y0 - 12; y <= MESA.y1; y++) for (let x = MESA.x0 - 4; x <= MESA.x1 + 4; x++)
+        if (((x * 7 + y * 3) % 4) / 4 < t) px((x + y) % 5 ? "#1a0f08" : "#3a2416", x, y);
+    }
+    for (const vx of VELAS) {
+      if (!cena.velas) continue;
       const t = Math.floor(juego.tiempo * 10 + vx) % 3;
       px("#ffd23f", vx - 1, 129, 3, 3); px("#ff9a3c", vx, 128 - (t === 0 ? 1 : 0), 1, 2); px("#fff4b8", vx, 130, 1, 1);
       ctx.globalAlpha = 0.18; px("#ffd23f", vx - 8, 122, 17, 16); ctx.globalAlpha = 1;
     }
-    if (cena) for (const n of cena.ninos) dibujarNino(n);
+    if (c.bote) dibujarBote();
+    for (const b of (cena.bolsasPiso || [])) if (!b.tomada) dibujarItem("bolsa", b.x, SUELO + 2);
+    for (const l of cena.ladrones) dibujarNino({ ...l, pie: 186, atrapa: 0, espera: 0 });
+    for (const n of cena.ninos) dibujarNino(n);
+    for (const p of cena.perros) dibujarPerro(p);
   }
 
   // ---------------- Piñata
@@ -1438,7 +1727,7 @@
   }
 
   function dibujarAdorno(x, y, a, escala = 1) {
-    if (a.tipo === "comida" && !a.bomba) { dibujarComida(a.color % COMIDAS.length, x, y, escala); return; }
+    if (a.tipo === "comida" && !a.bomba) { dibujarItem(a.color, x, y, escala); return; }
     if (a.tipo === "palo") { dibujarPalo(x, y, a.fase === "subiendo" || a.fase === "cayendo" ? juego.tiempo * 14 + x : -Math.PI / 2); return; }
     if (a.tipo === "estrella") { if (escala < 0.9) dibujarEstrellaChica(x, y); else dibujarEstrella(x, y); return; }
     if (a.comodin) { dibujarBaston(x, y, escala); return; }
@@ -1493,8 +1782,15 @@
     if (juego.cfg.apagon && oscuridad() > 0.5) return null;          // a oscuras la mira no delata nada
     const bomba = juego.proximo.bomba;
     if (juego.modo === "cena") {
-      if (bomba) return sobreMesa(x, y) ? "estorbo" : null;
-      if (juego.cena.ninos.some(n => n.espera <= 0 && Math.abs(x - n.x) <= 7 && y >= n.pie - 22 && y <= n.pie + 1)) return "estorbo";
+      const cena = juego.cena, c = juego.cfg, k = juego.proximo.color;
+      if (bomba || esBasura(k)) return sobreMesa(x, y) ? "estorbo" : null;
+      if (cena.ninos.some(n => n.espera <= 0 && Math.abs(x - n.x) <= 7 && y >= n.pie - 22 && y <= n.pie + 1)) return "estorbo";
+      if (cena.perros.some(p => p.estado === "salta" && Math.abs(x - p.x) <= 8 && Math.abs(y - (190 + p.y)) <= 8)) return "estorbo";
+      if (c.gigantes) {
+        const p = cena.personas.find(p => Math.abs(x - p.x) <= 15 && y >= 80 && y <= 142);
+        return p ? (p.hambre > 0 ? "bien" : "estorbo") : null;
+      }
+      if (c.centro === "olla") return enOlla(x, y) ? (esFruta(k) ? "bien" : "estorbo") : null;
       return sobreMesa(x, y) ? "bien" : null;
     }
     if (juego.modo === "pinata") {
@@ -1558,6 +1854,13 @@
 
   const INICIO_APAGON = 2.2, FIN_OSCURECER = 2.9, PERIODO_DESTELLO = 2.0, DURA_DESTELLO = 0.4;
   function oscuridad() {
+    if (juego.modo === "cena" && juego.cfg.luces) {           // luces intermitentes: se apagan y prenden
+      if (juego.estado === "estrella" || juego.estado === "completado") return 0;
+      const t = (juego.tiempo % 2.6);
+      if (t < 1.5) return 0;
+      if (t < 1.6 || (t > 2.45 && t < 2.5)) return 0.5;       // parpadeo al cambiar
+      return 0.88;
+    }
     if (!juego.cfg.apagon || juego.estado === "inicio") return 0;
     if (juego.estado === "estrella" || juego.estado === "completado") {   // vuelve la luz al ganar
       juego.luzVuelve = Math.min(1, (juego.luzVuelve || 0) + 1 / 40);
@@ -1667,8 +1970,8 @@
       px("rgba(0,0,0,.45)", 0, 0, W, 9);
       texto(juego.modo === "pinata" ? `PIÑATA ${juego.nivel}` : juego.modo === "cena" ? `CENA ${juego.nivel}` : `NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
       if (juego.modo === "cena") {
-        const t = `${juego.cena.comidas.length}/${juego.cfg.meta}`;
-        dibujarComida(0, 64, 4, 0.7); texto(t, 71, 2, juego.cena.velas ? "#8affa8" : "#fff");
+        const t = `${Math.min(progresoCena(), juego.cfg.meta)}/${juego.cfg.meta}`;
+        dibujarItem(juego.cfg.items[0], 64, 4, 0.5); texto(t, 71, 2, juego.cena.velas ? "#8affa8" : "#fff");
       } else if (juego.modo === "pinata") {
         const t = `${juego.pinata.golpes}/${juego.pinata.meta}`;
         dibujarPalo(66, 4, -0.6); texto(t, 72, 2, juego.pinata.rota ? "#8affa8" : "#fff");
@@ -1707,6 +2010,11 @@
       if (comodinCerca && Math.floor(juego.tiempo * 4) % 2 === 0) {
         const aviso = "¡COMODÍN! ATÓRALO";
         texto(aviso, Math.round(CX - anchoTexto(aviso) / 2) - 4, 196, "#ffd23f");
+      }
+      if (juego.modo === "cena" && juego.estado === "jugando" && Math.floor(juego.tiempo * 4) % 2 === 0) {
+        const k = juego.proximo.color;
+        const aviso = esBasura(k) ? "¡BASURA! LEJOS DE LA MESA" : (juego.cfg.noFruta && !esFruta(k) && !juego.proximo.bomba) ? "¡NO ES FRUTA! FUERA DEL PONCHE" : "";
+        if (aviso) texto(aviso, Math.round(CX - anchoTexto(aviso) / 2) - 4, 206, "#ff5a5a");
       }
       // Aviso cuando la siguiente es la bomba (o va en el aire)
       const bombaCerca = juego.estado === "jugando" && (juego.proximo.bomba || juego.vuelos.some(v => v.bomba && v.fase === "subiendo"));
@@ -1788,7 +2096,7 @@
     rc.innerHTML = "";
     if (cenaDesbloqueada()) {
       tCena.classList.remove("bloqueada");
-      eCena.innerHTML = `¡A poner la mesa! Lanza los platillos a la mesa sin que los niños los tiren.`;
+      eCena.innerHTML = `¡A poner la mesa! <span class="dato">${ULTIMA_CENA} niveles</span>: platillos, chocolate, aguinaldos, pollo, ponche y comensales.`;
       for (let n = 1; n <= ULTIMA_CENA; n++) {
         const b = document.createElement("button");
         b.textContent = n; b.disabled = n > cenaMax();
@@ -1836,26 +2144,44 @@
     return t + ".";
   }
 
+  const TEXTOS_CENA = {
+    1: { gana: ["¡A comer!", "La mesa está servida y las velas están encendidas."],
+         pierde: ["Se acabó la comida", (p, m) => `Llegaron <span class="dato">${p} de ${m}</span> platillos a la mesa. Ojo con los niños que pasan corriendo.`] },
+    2: { gana: ["¡A comer!", "Chocolate caliente para todos, la rosca al centro y la basura en su bote."],
+         pierde: ["Faltó chocolate", (p, m) => `Llegaron <span class="dato">${p} de ${m}</span> tazas de chocolate a la mesa.`] },
+    3: { gana: ["¡Todos recibieron aguinaldos!", "Cada quien tiene su bolsita de dulces."],
+         pierde: ["¡Faltaron aguinaldos!", (p, m) => `Sólo <span class="dato">${p} de ${m}</span> recibieron su bolsa de dulces. Las que se caen, ¡se las llevan los niños!`] },
+    4: { gana: ["¡Pollo para todos!", "Lograste juntar las 3 piernas de pollo antes que los perritos."],
+         pierde: ["¡Los perritos se comieron el pollo!", (p, m) => `Quedaron <span class="dato">${p} de ${m}</span> piernas en la mesa. Lanza rápido, antes de que salten por ellas.`] },
+    5: { gana: ["¡Qué rico ponche!", "La olla quedó llena de fruta, aunque las luces no ayudaron."],
+         pierde: ["Al ponche le faltó fruta", (p, m) => `Le pusiste <span class="dato">${p} de ${m}</span> frutas. Aprovecha cuando hay luz.`] },
+    6: { gana: ["¡Todos están satisfechos!", "Nadie se quedó con hambre en esta cena."],
+         pierde: ["Todavía tienen hambre", (p, m) => `Les diste <span class="dato">${p} de ${m}</span> bocados. Fíjate en la barra de cada quien.`] },
+  };
+  const MOTIVOS_CENA = {
+    quemada: ["¡La cena se quemó!", "La bomba llegó a la mesa y todo quedó carbonizado, ¡hasta el pavo!<br>Cuando salga la bomba, lánzala <span class=\"dato\">lejos de la mesa</span>."],
+    basura: ["¡Basura en la mesa!", "Cayó basura entre la comida. La basura hay que <span class=\"dato\">fallarla</span>: sola se va al bote."],
+    ponche: ["¡Has arruinado el ponche!", "Al ponche sólo le va <span class=\"dato\">fruta</span>. Lo demás, lánzalo lejos de la olla."],
+  };
+
   function terminarCena(gano, motivo = "") {
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
+    const textos = TEXTOS_CENA[juego.nivel];
     if (gano) {
       if (juego.nivel > recordCena) { recordCena = juego.nivel; try { localStorage.setItem("arbolPixel.recordCena", recordCena); } catch (_) {} }
-      const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - (juego.bombaEnTiro && juego.bombaEnTiro <= juego.tirosUsados ? 1 : 0)) * 100));
-      finTitulo.textContent = "¡A comer!";
-      finTexto.innerHTML = `La mesa está servida y las velas están encendidas.<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span>`
-        + (juego.nivel >= ULTIMA_CENA ? `<br><br>¡Pronto habrá más niveles de la cena!` : "");
+      const malos = (juego.bombaEnTiro && juego.bombaEnTiro <= juego.tirosUsados ? 1 : 0) + (juego.descartes || 0);
+      const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - malos) * 100));
+      finTitulo.textContent = textos.gana[0];
+      finTexto.innerHTML = `${textos.gana[1]}<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span>`
+        + (juego.nivel >= ULTIMA_CENA ? `<br><br>🎉 ¡Terminaste la Cena Navideña! <span class="dato">¡Feliz Navidad!</span>` : `<br><br>Cena ${juego.nivel + 1}: ${CENAS[juego.nivel + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`);
       btnSeguir.textContent = juego.nivel >= ULTIMA_CENA ? "Jugar otra vez" : "Siguiente cena";
-      btnSeguir.onclick = () => empezarCena(juego.nivel >= ULTIMA_CENA ? juego.nivel : juego.nivel + 1);
+      btnSeguir.onclick = () => empezarCena(juego.nivel >= ULTIMA_CENA ? 1 : juego.nivel + 1);
     } else {
       sonidos.perder();
-      if (motivo === "quemada") {
-        finTitulo.textContent = "¡La cena se quemó!";
-        finTexto.innerHTML = `La bomba llegó a la mesa y todo quedó carbonizado, ¡hasta el pavo!<br>Cuando salga la bomba, lánzala <span class="dato">lejos de la mesa</span>.`;
-      } else {
-        finTitulo.textContent = "Se acabó la comida";
-        finTexto.innerHTML = `Llegaron <span class="dato">${juego.cena.comidas.length} de ${juego.cfg.meta}</span> platillos a la mesa. Ojo con los niños que pasan corriendo. ¡Inténtalo otra vez!`;
-      }
+      const m = MOTIVOS_CENA[motivo];
+      finTitulo.textContent = m ? m[0] : textos.pierde[0];
+      finTexto.innerHTML = (m ? m[1] : textos.pierde[1](progresoCena(), juego.cfg.meta)) + " ¡Inténtalo otra vez!";
       btnSeguir.textContent = "Reintentar";
       btnSeguir.onclick = () => empezarCena(juego.nivel);
     }
