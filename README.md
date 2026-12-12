@@ -1,10 +1,11 @@
-# 🎄 Navidad Pixel: Árbol de Navidad + 🪅 Piñata
+# 🎄 Navidad Pixel: Árbol de Navidad + 🪅 Piñata + 🍽️ Cena Navideña
 
 Juego de navegador en **pixel art** con dos modos, elegibles desde el **panel** inicial:
 
 - **🎄 Árbol de Navidad (13 niveles):** lanza adornos al árbol, haz que se queden atorados en las ramas y, al
   completar los que pide el nivel, la estrella corona el árbol. Cada nivel trae un reto distinto.
 - **🪅 Piñata (4 niveles):** se desbloquea al terminar el árbol. Lánzale palos a la piñata hasta romperla y que lluevan los dulces.
+- **🍽️ Cena Navideña (nivel 1):** se desbloquea al romper las 4 piñatas. Lanza los platillos a la mesa para la cena.
 
 **[▶ Jugar en el navegador](https://paolarocha.github.io/arbol-navidad-pixel/)**
 
@@ -26,9 +27,9 @@ Juego de navegador en **pixel art** con dos modos, elegibles desde el **panel** 
 |---|---|---|
 | ![Árbol morado del nivel espejo](docs/captura_espejo.png) | ![Árbol rojo que gira con sus esferas](docs/captura_giratorio.png) | ![Árbol dorado con fuegos artificiales y Feliz Navidad](docs/captura_noche_buena.png) |
 
-| Piñata | ¡Se rompió! |
-|---|---|
-| ![Piñata de picos colgando bajo el papel picado](docs/captura_pinata.png) | ![Lluvia de dulces y confeti](docs/captura_pinata_rota.png) |
+| Piñata 3 con tendederos | ¡Se rompió! | Cena Navideña: ¡a comer! |
+|---|---|---|
+| ![Piñata de picos con tendederos de ropa](docs/captura_pinata.png) | ![Lluvia de dulces y confeti](docs/captura_pinata_rota.png) | ![Mesa servida con el pavo y las velas encendidas](docs/captura_cena.png) |
 
 ## Niveles
 
@@ -79,10 +80,18 @@ Se desbloquea al completar el nivel 13. La piñata cuelga de una cuerda bajo el 
 - Efectos de sonido de 8 bits generados con la Web Audio API.
 - Funciona con ratón, teclado y pantallas táctiles.
 
+## Cena Navideña
+
+Se desbloquea al romper las 4 piñatas. En el comedor hay una mesa con mantel, un **pavo horneado** al centro y dos velas apagadas.
+
+| Cena | Reto |
+|---|---|
+| 1 | Lanzar **5 platillos** (tamal, ponche, buñuelo, ensalada de manzana, pan) a la mesa. Sólo cuentan los que **caen sobre la mesa**, sin chocar con el pavo, las velas u otro plato. Unos **niños cruzan corriendo** y pueden tirar la comida. Sale **una bomba**: si llega a la mesa, **¡la cena se quemó!** Al ganar se encienden las velas y aparece **"¡A comer!"** |
+
 ## Probar todo sin desbloquear
 
 Agrega `?todo` a la dirección ([enlace de prueba](https://paolarocha.github.io/arbol-navidad-pixel/?todo)) para tener todos los
-niveles y las piñatas disponibles. No modifica tu progreso guardado.
+niveles, las piñatas y la cena disponibles. No modifica tu progreso guardado.
 
 ## Jugar en local
 
