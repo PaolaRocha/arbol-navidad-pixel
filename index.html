@@ -150,7 +150,7 @@
   const PINATAS = {
     1: { golpes: 5, tiros: 10, velLanzador: 0.4,  velFuerza: 0.62 },
     2: { golpes: 4, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, apagon: true, azar: true },
-    3: { golpes: 5, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, mueve: { amplitud: 44, velocidad: 0.2 } },
+    3: { golpes: 5, tiros: 14, velLanzador: 0.42, velFuerza: 0.66, mueve: { amplitud: 36, velocidad: 0.2 } },
     4: { golpes: 5, tiros: 15, velLanzador: 0.36, velFuerza: 0.58, acelera: 1.09 },
   };
   const ULTIMA_PINATA = 4;
@@ -560,7 +560,7 @@
     juego.bombaEnTiro = 0; juego.comodinEnTiro = 0; juego.viento = 0; juego.avisoApagon = false; juego.luzVuelve = 0;
     juego.felizNavidad = false;
     juego.proximo = { color: 0, bomba: false, comodin: false };
-    const ax = c.azar ? Math.round(azar(36, 124)) : CX, largo = c.azar ? Math.round(azar(52, 128)) : 70;
+    const ax = c.azar ? Math.round(azar(42, 116)) : CX, largo = c.azar ? Math.round(azar(56, 118)) : 74;
     juego.pinata = { ax, ay: 16, largo, ang: c.azar ? 0 : 0.25, vang: 0, golpes: 0, meta: c.golpes, rota: false, fase: 0, tRota: 0 };
     ocultarCapas();
     mensaje(`PIÑATA ${n}`, CX, 150, "#ffd23f", 1.8);
@@ -589,7 +589,7 @@
   function resolverPalo(v) {
     const p = juego.pinata, c = posPinata();
     const d = Math.hypot(v.x - c.x, v.y - c.y);
-    if (!p.rota && d <= 13) {
+    if (!p.rota && d <= ALCANCE_GOLPE) {
       p.golpes++; juego.aciertos++;
       p.vang += (v.x < c.x ? 1 : -1) * azar(0.7, 1.1);
       for (let i = 0; i < 8; i++) juego.particulas.push({ x: c.x, y: c.y, vx: azar(-50, 50), vy: azar(-60, 10), vida: azar(0.4, 0.8),
@@ -597,7 +597,7 @@
       sonidos.golpe();
       v.fase = "cayendo"; v.vx = (v.x < c.x ? -1 : 1) * azar(30, 60); v.vy = -40;
       if (p.golpes >= p.meta) romperPinata();
-      else mensaje("¡PUM!", Math.round(c.x), Math.round(c.y) - 16, "#ffd23f", 0.6);
+      else mensaje("¡PUM!", Math.round(c.x), Math.round(c.y) - 32, "#ffd23f", 0.6);
     } else {
       v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0;
       sonidos.fallar();
@@ -1030,41 +1030,44 @@
     }
   }
 
+  const RADIO_PINATA = 13;            // cuerpo de la piñata (los picos llegan 15 px más lejos)
+  const ALCANCE_GOLPE = 24;           // a esta distancia del centro, el palo sí le pega
+
   function dibujarPinata(cx, cy, p) {
     cx = Math.round(cx); cy = Math.round(cy);
     const colores = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a", "#ff9a3c", "#b05cff", "#ff5a5a"];
-    const R = 7;
+    const R = RADIO_PINATA;
     // 7 picos (conos) alrededor del cuerpo, cada uno con su borla de papel
     for (let k = 0; k < 7; k++) {
       const a = -Math.PI / 2 + k * Math.PI * 2 / 7 + p.ang * 0.5;
-      const ux = Math.cos(a), uy = Math.sin(a), largo = 9;
+      const ux = Math.cos(a), uy = Math.sin(a), largo = 15;
       for (let t = 0; t <= largo; t++) {
-        const ancho = (1 - t / largo) * 3;
-        for (let w = -3; w <= 3; w++) {
+        const ancho = (1 - t / largo) * 5;
+        for (let w = -5; w <= 5; w++) {
           if (Math.abs(w) > ancho) continue;
-          const c = t >= largo - 1 ? "#ffffff" : (w > ancho - 1.2 ? "#00000033" : colores[k]);
+          const c = t >= largo - 2 ? "#ffffff" : (w > ancho - 1.5 ? "#00000033" : colores[k]);
           px(c === "#00000033" ? sombraDe(colores[k]) : c, Math.round(cx + ux * (R - 1 + t) - uy * w), Math.round(cy + uy * (R - 1 + t) + ux * w));
         }
       }
       const tx = Math.round(cx + ux * (R + largo + 1)), ty = Math.round(cy + uy * (R + largo + 1));
       const onda = Math.sin(juego.tiempo * 8 + k) > 0 ? 1 : 0;
-      px(colores[(k + 2) % 7], tx, ty, 1, 2 + onda); px(colores[(k + 4) % 7], tx + 1, ty, 1, 3 - onda);
+      px(colores[(k + 2) % 7], tx - 1, ty, 1, 3 + onda); px(colores[(k + 4) % 7], tx, ty, 1, 4 - onda); px(colores[(k + 1) % 7], tx + 1, ty, 1, 3 + onda);
     }
     // cuerpo redondo con franjas de papel de china (encima de la base de los picos)
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const d = dx * dx + dy * dy;
       if (d > R * R + 1) continue;
-      let c = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a"][((dy + R + 1) >> 2) % 4];
-      if (dx + dy > R * 0.7 || d > R * R - R) c = sombraDe(c);
-      if ((dx * 3 + dy) % 7 === 0 && d < R * R - R) c = "#ffffff";
+      let c = ["#ff3fa4", "#ffd23f", "#3fd2ff", "#7dff5a"][Math.floor((dy + R + 1) / 5) % 4];
+      if (dx + dy > R * 0.75 || d > R * R - R) c = sombraDe(c);
+      if ((dx * 3 + dy) % 9 === 0 && d < R * R - 2 * R) c = "#ffffff";
       px(c, cx + dx, cy + dy);
     }
-    px("#ffffff", cx - 3, cy - 4, 2, 1);
+    px("#ffffff", cx - 6, cy - 7, 4, 2); px("#ffffff", cx - 7, cy - 5, 2, 2);   // brillo
     // grietas según los golpes
-    const grietas = [[-4, -2, 1, 1], [2, -4, 1, 1], [-3, 2, 1, -1], [3, 1, -1, 1], [0, 4, 1, -1]];
+    const grietas = [[-8, -3, 1, 1], [4, -8, 1, 1], [-6, 5, 1, -1], [6, 2, -1, 1], [0, 8, 1, -1]];
     for (let g = 0; g < Math.min(p.golpes, grietas.length); g++) {
       const [gx, gy, sx, sy] = grietas[g];
-      for (let i = 0; i < 4; i++) px("#3a1030", cx + gx + sx * i, cy + gy + sy * (i >> 1));
+      for (let i = 0; i < 7; i++) px("#3a1030", cx + gx + sx * i, cy + gy + sy * (i >> 1), 1, 2);
     }
   }
   const SOMBRAS = { "#ff3fa4": "#b8206e", "#ffd23f": "#c98a12", "#3fd2ff": "#1f8fb8", "#7dff5a": "#3fae2a",
@@ -1091,7 +1094,7 @@
     const c = posPinata();
     // cuerda
     const pasos = Math.ceil(p.largo);
-    for (let i = 0; i < pasos - 6; i++) {
+    for (let i = 0; i < pasos - 12; i++) {
       const t = i / pasos;
       px(i % 4 === 0 ? "#b89a60" : "#d8c08a", Math.round(p.ax + (c.x - p.ax) * t), Math.round(p.ay + (c.y - p.ay) * t));
     }
