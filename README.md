@@ -195,7 +195,7 @@ Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice c
 | 11 | **De noche**: se va la luz y el muñeco sólo se ve a ratos |
 | 12 | Dos muñecos completos en la ventisca |
 | 13 | Dos muñecos con reno y piedras |
-| 14 | **Tres muñequitos** chiquitos |
+| 14 | **Tres muñequitos**: sólo se lanzan 2 bolas por muñeco; al poner la segunda aparecen solas la cabeza (con su cara y zanahoria) y el sombrero. Mira más sensible y lanzador más lento |
 | 15 | **El gran muñeco**: dos muñecos completos con botones, reno, ventisca y piedras. Termina con fuegos artificiales |
 
 La **zanahoria viene puesta** con la cabeza, como los ojos y la boca; sólo hay que lanzar otra si el reno se la lleva (2 veces como máximo por nivel). Un muñeco ya terminado está a salvo. En los niveles de **dos muñecos** hay el doble de tiros.

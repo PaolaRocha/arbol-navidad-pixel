@@ -3019,7 +3019,7 @@
     11: { tiros: 14, munecos: 1, piezas: COMPLETO, apagon: true, titulo: "¡DE NOCHE!", gana: "¡A OSCURAS Y TODO!" },
     12: { tiros: 48, munecos: 2, piezas: COMPLETO, ventisca: 9, titulo: "¡DOS MUÑECOS EN LA VENTISCA!", gana: "¡PAREJA DE NIEVE!" },
     13: { tiros: 56, munecos: 2, piezas: [...BOLAS, "nariz", "sombrero"], reno: true, piedras: 0.2, titulo: "¡RENO Y PIEDRAS!", gana: "¡BIEN DEFENDIDOS!" },
-    14: { tiros: 18, munecos: 3, piezas: [...BOLAS, "nariz"], escala: 1.3, titulo: "¡TRES MUÑEQUITOS!", gana: "¡FAMILIA DE NIEVE!" },
+    14: { tiros: 18, munecos: 3, piezas: [...BOLAS, "nariz", "sombrero"], escala: 1.3, autoCabeza: true, tolerancia: 1.5, velLanzador: 0.3, velFuerza: 0.45, titulo: "¡TRES MUÑEQUITOS!", gana: "¡FAMILIA DE NIEVE!" },
     15: { tiros: 72, munecos: 2, piezas: [...COMPLETO, "botones"], reno: true, ventisca: 8, piedras: 0.12, fuegos: true,
           titulo: "¡EL GRAN MUÑECO!", gana: "¡FELIZ NAVIDAD!" },
   };
@@ -3055,6 +3055,7 @@
     mensaje(`MUÑECO ${n}`, CX, 70, "#ffd23f", 1.8);
     mensaje(c.titulo, CX, 80, "#ffffff", 2.6);
     mensaje("DE ABAJO HACIA ARRIBA", CX, 90, "#bfe3ff", 2.6);
+    if (c.autoCabeza) mensaje("2 BOLAS Y LA CABEZA SALE SOLA", CX, 100, "#8affa8", 3);
     if (c.reno) mensaje("¡UN RENO QUIERE LA ZANAHORIA!", CX, 100, "#ffb3a8", 2.8);
     if (c.ventisca) mensaje("¡EL VIENTO DESVÍA LAS BOLAS!", CX, 110, "#bfe3ff", 2.8);
     if (c.piedras) mensaje("¡LAS PIEDRAS, LEJOS!", CX, 120, "#ff8a8a", 2.8);
@@ -3087,7 +3088,7 @@
       case "brazos": return { x: m.x, y: cuerpo - 3 * s, r: 7 * s };
     }
   }
-  const tolerancia = (m, p) => BOLAS.includes(p) ? Math.max(6, posPieza(m, p).r * 0.75) : Math.max(8, posPieza(m, p).r);   // accesorios: zona más amplia
+  const tolerancia = (m, p) => (BOLAS.includes(p) ? Math.max(6, posPieza(m, p).r * 0.75) : Math.max(8, posPieza(m, p).r)) * (juego.cfg.tolerancia || 1);   // accesorios: zona más amplia
   // ¿Dónde caería una pieza en (x, y)? el muñeco cuya siguiente pieza está ahí
   function destinoPieza(x, y) {
     for (const m of juego.muneco.lista) {
@@ -3117,6 +3118,8 @@
     if (clavePieza(d.m, d.p) !== k) { caer(k.startsWith(d.p) ? "¡ES DEL OTRO MUÑECO!" : `¡LE FALTA ${NOMBRE_PIEZA[d.p]}!`); sonidos.fallar(); return; }
     d.m.puestas.push(d.p); v.fase = "fin"; juego.aciertos++;
     if (d.p === "cabeza" && !d.m.puestas.includes("nariz")) d.m.puestas.push("nariz");      // la cabeza ya trae su zanahoria
+    if (juego.cfg.autoCabeza && d.p === "cuerpo")                                            // nivel 14: la cabeza (con cara y zanahoria) y el sombrero aparecen solos
+      for (const extra of ["cabeza", "nariz", "sombrero"]) if (!d.m.puestas.includes(extra)) d.m.puestas.push(extra);
     const q = posPieza(d.m, d.p);
     chispas(q.x, q.y, "#ffffff", 12); sonidos.atorar();
     mensaje(`¡${NOMBRE_PIEZA[d.p]}!`, d.m.x, Math.max(14, q.y - q.r - 8), "#ffffff", 0.8);
@@ -3281,7 +3284,7 @@
     4: "Dos muñecos, uno al lado del otro.", 5: "El reno se quedó con las ganas de la zanahoria.", 6: "Ni la ventisca lo pudo tirar.",
     7: "Cada muñeco con su sombrero y su bufanda.", 8: "Con botones, brazos de ramita y sin una sola piedra.", 9: "Dos narices a salvo del reno.",
     10: "Aguantó el reno y la ventisca.", 11: "Lo armaste casi a ciegas.", 12: "Dos muñecos completos en plena ventisca.",
-    13: "Ni el reno ni las piedras pudieron con ellos.", 14: "Tres muñequitos chiquitos.", 15: "El gran muñeco de nieve, con todo y su amigo.",
+    13: "Ni el reno ni las piedras pudieron con ellos.", 14: "Tres muñequitos, con su cabeza y su sombrero.", 15: "El gran muñeco de nieve, con todo y su amigo.",
   };
   const MOTIVOS_MUNECO = {
     piedra: ["¡La piedra lo derrumbó!", "Las piedras hay que <span class=\"dato\">fallarlas</span>: lánzalas lejos de los muñecos."],
