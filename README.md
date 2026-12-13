@@ -14,7 +14,7 @@ Juego de navegador en **pixel art** con seis modos, elegibles desde el **panel**
 
 ![Panel con los modos de juego](docs/captura_panel.png)
 
-El **panel** tiene una sección por modo, cada una con su ícono grande en pixel art, su nombre y una **línea del tiempo** en zigzag con los 15 niveles: verde los terminados, dorado el que sigue (parpadea), gris los bloqueados y una estrella en el último. El botón de abajo juega el siguiente nivel.
+El **panel** es un solo camino continuo, como un mapa: cada modo es una parada con su ícono grande en pixel art, su nombre y su descripción, y de ahí sale el camino con sus 15 niveles en zigzag, que sigue hacia el siguiente modo. Los niveles terminados se ven en verde (con el camino verde), el que sigue en dorado y parpadeando, y los bloqueados en gris con el camino punteado. El último de cada modo lleva una estrella.
 
 | Nivel 1: esferas | Nivel 2: caramelos | Nivel 3: ¡la bomba! | Si la atoras… |
 |---|---|---|---|
@@ -103,7 +103,8 @@ Se desbloquea al completar el nivel 13 del árbol. La piñata cuelga de una cuer
 - La **bomba** es negra con una mecha encendida y un aviso parpadeante: lánzala **fuera del árbol** para que explote en la nieve sin hacer daño.
 - El botón **☰ PANEL** (o la tecla **Esc**) vuelve al panel; los niveles se desbloquean conforme los completas.
 - Los **memoramas** se juegan tocando las cartas (o con clic); el contador de arriba muestra los intentos que quedan.
-- Cuando pierdes suenan unas campanitas suaves, en todos los modos; en la cena y las botas ya no hay explosión ni fuego al perder.
+- Al perder suena un "uy" suave y una melodía corta de cajita musical, en todos los modos: ya no hay explosiones, fuego ni zumbidos. Los fallos también suenan más suaves.
+- Los dulces, paletas y caramelos tienen contorno oscuro y colores que se distinguen sobre la nieve y sobre fondos blancos.
 - **M** activa o silencia el sonido. Tu mejor nivel se guarda en el navegador.
 
 ## Detalles técnicos
