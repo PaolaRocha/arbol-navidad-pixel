@@ -93,7 +93,7 @@ Se desbloquea al completar el nivel 13 del árbol. La piñata cuelga de una cuer
 
 ## Cómo se juega
 
-- **Clic, toque o barra espaciadora**: lanza un adorno.
+- **Clic, toque o barra espaciadora**: lanza un adorno. Lo lanzado cae exactamente donde marca la mira.
 - El **lanzador** (un trineo de bastón de caramelo) se mueve de lado a lado y la **barra de fuerza** (F) sube y baja.
   Juntos deciden dónde cae la esfera; la **mira** (una cruz con borde oscuro) marca ese punto y cambia de color:
   **verde** cuando apunta al objetivo, **roja** cuando apunta a algo que estorba (otra esfera, un gato, la ropa, un niño,
@@ -182,9 +182,9 @@ Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice c
 | Muñeco | Reto |
 |---|---|
 | 1 | Base, cuerpo y cabeza |
-| 2 | Además, **nariz de zanahoria** y **sombrero** |
+| 2 | Además, **sombrero** |
 | 3 | Completo, con **bufanda** |
-| 4 | **Dos muñecos** (sólo las bolas) |
+| 4 | **Dos muñecos** (sólo las bolas), con más tiros y el lanzador más lento |
 | 5 | Completo, y un **reno** que a veces cruza, brinca y **se roba la zanahoria** (hay que volver a ponerla) |
 | 6 | Completo, con **ventisca**: ráfagas que cambian de fuerza y de lado y desvían las bolas |
 | 7 | **Dos muñecos** con sombrero y bufanda distintos: cada accesorio va en su muñeco |
@@ -197,7 +197,9 @@ Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice c
 | 14 | **Tres muñequitos** chiquitos |
 | 15 | **El gran muñeco**: dos muñecos completos con botones, reno, ventisca y piedras. Termina con fuegos artificiales |
 
-Un muñeco ya terminado está a salvo: el reno ya no le quita la zanahoria.
+La **zanahoria viene puesta** con la cabeza, como los ojos y la boca; sólo hay que lanzar otra si el reno se la lleva (2 veces como máximo por nivel). Un muñeco ya terminado está a salvo.
+
+Si la mira estuvo en **verde** un instante antes del clic, la pieza va a ese punto: así no se falla por milésimas.
 
 ![Muñecos de nieve: guía transparente, dos muñecos, el reno y la ventisca](docs/captura_munecos.png)
 

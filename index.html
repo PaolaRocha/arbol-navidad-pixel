@@ -1297,6 +1297,10 @@
   // ------------------------------------------------------------------ Lanzar y resolver
   function lanzar(x = posLanzador(), p = fuerza()) {
     if (juego.estado !== "jugando" || juego.tirosRestantes <= 0) return false;
+    // Muñeco: si la mira estuvo en verde hace un instante, se lanza a ese punto (perdona el retraso del clic)
+    const uv = juego.ultimoVerde;
+    if (juego.modo === "muneco" && arguments.length === 0 && uv && juego.tiempo - uv.t < 0.35
+        && estadoMira(Math.round(x + juego.viento), Math.round(Y_LANZADOR - (18 + p * 196))) !== "bien") { x = uv.x; p = uv.p; juego.ultimoVerde = null; }
     if (juego.cfg.memorama) return false;             // el memorama se juega tocando
     if (juego.vuelos.some(v => v.fase === "subiendo" || v.fase === "deslizando")) return false;   // una esfera subiendo a la vez
     const altura = 18 + p * 196;                      // cuánto sube según la barra de fuerza
@@ -1310,7 +1314,7 @@
     if (juego.cfg.espejo) x = W - x;                  // árbol espejo: todo al revés
     const destinoX = x + juego.viento;
     const tSubida = -vy / GRAVEDAD;
-    juego.vuelos.push({ x, y: Y_LANZADOR, x0: x, vx: (destinoX - x) / tSubida, vy, fase: "subiendo",
+    juego.vuelos.push({ x, y: Y_LANZADOR, x0: x, xCima: destinoX, yCima: Y_LANZADOR - altura, vx: (destinoX - x) / tSubida, vy, fase: "subiendo",
                         color: juego.proximo.color, bomba: juego.proximo.bomba, comodin: juego.proximo.comodin,
                         tipo: juego.cfg.proyectil, tamano: juego.cfg.tamano, y0: Y_LANZADOR });
     juego.tirosRestantes--; juego.tirosUsados++;
@@ -1534,7 +1538,7 @@
       }
       if (v.fase === "subiendo") {
         v.vy += GRAVEDAD * dt; v.x += v.vx * dt; v.y += v.vy * dt;
-        if (v.vy >= 0) resolverEnLaCima(v);
+        if (v.vy >= 0) { if (v.yCima !== undefined) { v.x = v.xCima; v.y = v.yCima; } resolverEnLaCima(v); }   // cae justo donde marcaba la mira
       } else if (v.fase === "cayendo") {
         v.vy += GRAVEDAD * dt; v.x += v.vx * dt; v.y += v.vy * dt;
         if (v.y >= SUELO + 6) {
@@ -2998,14 +3002,14 @@
   const SOMBREROS = ["copa", "gorro", "boina"];
   const MUNECOS = {
     1:  { tiros: 8,  munecos: 1, piezas: BOLAS, titulo: "¡ARMA EL MUÑECO!", gana: "¡QUÉ BONITO MUÑECO!" },
-    2:  { tiros: 10, munecos: 1, piezas: [...BOLAS, "nariz", "sombrero"], titulo: "¡NARIZ Y SOMBRERO!", gana: "¡QUÉ ELEGANTE!" },
+    2:  { tiros: 10, munecos: 1, piezas: [...BOLAS, "nariz", "sombrero"], titulo: "¡CON SOMBRERO!", gana: "¡QUÉ ELEGANTE!" },
     3:  { tiros: 11, munecos: 1, piezas: COMPLETO, titulo: "¡CON TODO Y BUFANDA!", gana: "¡MUÑECO COMPLETO!" },
-    4:  { tiros: 11, munecos: 2, piezas: BOLAS, titulo: "¡DOS MUÑECOS!", gana: "¡DOS AMIGOS DE NIEVE!" },
+    4:  { tiros: 16, munecos: 2, piezas: BOLAS, velLanzador: 0.33, velFuerza: 0.5, titulo: "¡DOS MUÑECOS!", gana: "¡DOS AMIGOS DE NIEVE!" },
     5:  { tiros: 14, munecos: 1, piezas: COMPLETO, reno: true, titulo: "¡CUIDA LA ZANAHORIA!", gana: "¡EL RENO NO PUDO!" },
     6:  { tiros: 13, munecos: 1, piezas: COMPLETO, ventisca: 10, titulo: "¡VENTISCA!", gana: "¡CONTRA EL VIENTO!" },
     7:  { tiros: 18, munecos: 2, piezas: [...BOLAS, "sombrero", "bufanda"], titulo: "¡CADA QUIEN SU ESTILO!", gana: "¡QUÉ ESTILO!" },
     8:  { tiros: 17, munecos: 1, piezas: [...COMPLETO, "botones", "brazos"], piedras: 0.25, titulo: "¡SIN PIEDRAS!", gana: "¡MUÑECO DE LUJO!" },
-    9:  { tiros: 20, munecos: 2, piezas: [...BOLAS, "nariz"], reno: true, titulo: "¡DOS ZANAHORIAS!", gana: "¡LE GANASTE AL RENO!" },
+    9:  { tiros: 20, munecos: 2, piezas: [...BOLAS, "nariz"], reno: true, titulo: "¡CUIDA LAS ZANAHORIAS!", gana: "¡LE GANASTE AL RENO!" },
     10: { tiros: 17, munecos: 1, piezas: COMPLETO, reno: true, ventisca: 10, titulo: "¡RENO Y VENTISCA!", gana: "¡AGUANTÓ TODO!" },
     11: { tiros: 14, munecos: 1, piezas: COMPLETO, apagon: true, titulo: "¡DE NOCHE!", gana: "¡A OSCURAS Y TODO!" },
     12: { tiros: 24, munecos: 2, piezas: COMPLETO, ventisca: 9, titulo: "¡DOS MUÑECOS EN LA VENTISCA!", gana: "¡PAREJA DE NIEVE!" },
@@ -3037,6 +3041,10 @@
       reno: c.reno ? { x: -20, dir: 1, estado: "fuera", t: 3.5, y: 0, vy: 0, paso: 0, zanahoria: false, objetivo: null, robos: 0 } : null,   // roba 2 zanahorias como máximo
       tVento: 0, perdida: "", tFin: 0,
     };
+    // La zanahoria viene puesta con la cabeza (como los ojos y la boca); si el reno se la lleva, hay que lanzar otra
+    juego.cfg.piezas = c.piezas.filter(p => p !== "nariz");
+    juego.cfg.piezas.splice(juego.cfg.piezas.indexOf("cabeza") + 1, 0, "nariz");
+    juego.ultimoVerde = null;
     juego.proximo = { color: elegirPieza(), bomba: false, comodin: false };
     ocultarCapas();
     mensaje(`MUÑECO ${n}`, CX, 70, "#ffd23f", 1.8);
@@ -3074,7 +3082,7 @@
       case "brazos": return { x: m.x, y: cuerpo - 3 * s, r: 7 * s };
     }
   }
-  const tolerancia = (m, p) => Math.max(6, posPieza(m, p).r * 0.75);
+  const tolerancia = (m, p) => BOLAS.includes(p) ? Math.max(6, posPieza(m, p).r * 0.75) : Math.max(8, posPieza(m, p).r);   // accesorios: zona más amplia
   // ¿Dónde caería una pieza en (x, y)? el muñeco cuya siguiente pieza está ahí
   function destinoPieza(x, y) {
     for (const m of juego.muneco.lista) {
@@ -3089,7 +3097,8 @@
   const renoEn = (x, y) => { const r = juego.muneco.reno; return r && r.estado !== "fuera" && Math.abs(x - r.x) <= 10 && y >= SUELO - 18 + r.y && y <= SUELO + 8 + r.y; };
 
   function resolverPieza(v) {
-    const mu = juego.muneco, x = Math.round(v.x), y = Math.round(v.y), k = v.color;
+    // se usa el punto exacto que marcaba la mira al lanzar (sin el redondeo de la animación)
+    const mu = juego.muneco, x = Math.round(v.xCima ?? v.x), y = Math.round(v.yCima ?? v.y), k = v.color;
     const caer = (txt, color = "#ff8a8a") => { v.fase = "cayendo"; v.vx = azar(-25, 25); v.vy = 0; if (txt) mensaje(txt, Math.min(W - 34, Math.max(34, x)), Math.max(12, y - 12), color, 1); };
     if (renoEn(x, y)) { caer("¡CUIDADO CON EL RENO!"); sonidos.fallar(); return; }
     if (k === "piedra") {
@@ -3102,6 +3111,7 @@
     if (!d) { caer(sobreMuneco(x, y) ? "¡AHÍ NO VA!" : "¡FALLASTE!"); sonidos.fallar(); return; }
     if (clavePieza(d.m, d.p) !== k) { caer(k.startsWith(d.p) ? "¡ES DEL OTRO MUÑECO!" : `¡LE FALTA ${NOMBRE_PIEZA[d.p]}!`); sonidos.fallar(); return; }
     d.m.puestas.push(d.p); v.fase = "fin"; juego.aciertos++;
+    if (d.p === "cabeza" && !d.m.puestas.includes("nariz")) d.m.puestas.push("nariz");      // la cabeza ya trae su zanahoria
     const q = posPieza(d.m, d.p);
     chispas(q.x, q.y, "#ffffff", 12); sonidos.atorar();
     mensaje(`¡${NOMBRE_PIEZA[d.p]}!`, d.m.x, Math.max(14, q.y - q.r - 8), "#ffffff", 0.8);
@@ -3125,6 +3135,10 @@
 
   function actualizarMuneco(dt) {
     const mu = juego.muneco, c = juego.cfg;
+    if (juego.estado === "jugando" && !juego.vuelos.some(v => v.fase === "subiendo")) {      // ¿la mira está en verde ahora?
+      const mx = Math.round(posLanzador() + juego.viento), my = Math.round(Y_LANZADOR - (18 + fuerza() * 196));
+      if (estadoMira(mx, my) === "bien") juego.ultimoVerde = { x: posLanzador(), p: fuerza(), t: juego.tiempo };
+    }
     if (c.ventisca && juego.estado === "jugando") {           // ráfagas que cambian de fuerza y de lado
       mu.tVento -= dt;
       if (mu.tVento <= 0) { mu.tVento = azar(2.2, 3.6); const f = Math.round(azar(0.3, 1) * c.ventisca); juego.viento = Math.random() < 0.5 ? -f : f; }
