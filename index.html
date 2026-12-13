@@ -3347,7 +3347,7 @@
     5:  { tiros: 11, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], colores: true, titulo: "¡CADA SERIE A SU COLOR!", gana: "¡CASA DE COLORES!" },
     6:  { tiros: 30, led: true, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], huecos: 2, colores: true, tolFoco: 15, velLanzador: 0.32, velFuerza: 0.5, titulo: "¡LED DEL MISMO COLOR!", gana: "¡SE ENCENDIERON!" },
     7:  { tiros: 11, lineas: ["techoIzq", "techoDer", "ventanaIzq", "ventanaDer"], ventisca: 9, titulo: "¡HACE MUCHO VIENTO!", gana: "¡CONTRA EL VIENTO!" },
-    8:  { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 3, lluvia: true, titulo: "¡LED Y LLUVIA!", gana: "¡SE ENCENDIERON!" },
+    8:  { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: [2, 1, 2], lluvia: true, titulo: "¡LED Y LLUVIA!", gana: "¡SE ENCENDIERON!" },
     9:  { tiros: 13, lineas: ["techoIzq", "techoDer", "canaleta", "puerta"], colores: true, lluvia: true, titulo: "¡COLORES Y LLUVIA!", gana: "¡CASA DE COLORES!" },
     10: { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 3, fundidos: 0.25, titulo: "¡OJO CON LOS FUNDIDOS!", gana: "¡SE ENCENDIERON!" },
     11: { tiros: 12, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], apagon: true, titulo: "¡DE NOCHE!", gana: "¡LA CASA BRILLA!" },
@@ -3386,7 +3386,7 @@
       const L = { nombre, ...LINEAS[nombre], color: c.colores ? colores[i % colores.length] : "multi", puesta: !!c.led, encendida: false, focos: [] };
       if (c.led) {                                       // serie grande con focos; algunos huecos vacíos
         const largo = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), cuantos = Math.max(4, Math.round(largo / 11));
-        const vacios = [...Array(cuantos).keys()].sort(() => Math.random() - 0.5).slice(0, c.huecos);
+        const vacios = [...Array(cuantos).keys()].sort(() => Math.random() - 0.5).slice(0, Array.isArray(c.huecos) ? c.huecos[i] : c.huecos);   // huecos: igual en cada serie o uno por serie
         L.focos = Array.from({ length: cuantos }, (_, k) => ({ t: (k + 0.5) / cuantos, lleno: !vacios.includes(k) }));
       }
       return L;
