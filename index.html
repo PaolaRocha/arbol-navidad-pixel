@@ -3342,7 +3342,7 @@
   const LUCES = {
     1:  { tiros: 8,  lineas: ["techoIzq", "techoDer", "canaleta"], titulo: "¡3 SERIES A LA CASA!", gana: "¡QUÉ CASA TAN BONITA!" },
     2:  { tiros: 10, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], titulo: "¡4 SERIES!", gana: "¡CASA ILUMINADA!" },
-    3:  { tiros: 10, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 2, tolFoco: 12, titulo: "¡COMPLETA LOS FOCOS LED!", gana: "¡SE ENCENDIERON!" },
+    3:  { tiros: 30, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 2, tolFoco: 15, titulo: "¡COMPLETA LOS FOCOS LED!", gana: "¡SE ENCENDIERON!" },
     4:  { tiros: 10, lineas: ["techoIzq", "techoDer", "canaleta"], lluvia: true, titulo: "¡SI LLUEVE, ESPERA!", gana: "¡SIN CORTOCIRCUITOS!" },
     5:  { tiros: 11, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], colores: true, titulo: "¡CADA SERIE A SU COLOR!", gana: "¡CASA DE COLORES!" },
     6:  { tiros: 15, led: true, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], huecos: 2, colores: true, titulo: "¡LED DEL MISMO COLOR!", gana: "¡SE ENCENDIERON!" },
@@ -3421,7 +3421,8 @@
       for (const L of lu.lineas) for (const f of L.focos) {
         if (f.lleno) continue;
         const p = puntoLinea(L, f.t), d = Math.hypot(x - p.x, y - p.y);
-        if (d <= (juego.cfg.tolFoco || 8) && (!mejor || d < mejor.d)) mejor = { L, foco: f, d };
+        const h = juego.cfg.tolFoco, dentro = h ? Math.abs(x - p.x) <= h && Math.abs(y - p.y - 3) <= h : d <= 8;   // con tolFoco: el cuadro que se dibuja
+        if (dentro && (!mejor || d < mejor.d)) mejor = { L, foco: f, d };
       }
       return mejor;
     }
@@ -3568,6 +3569,10 @@
       const p = puntoLinea(L, f.t), x = Math.round(p.x), y = Math.round(p.y);
       const col = COLOR_SERIE[L.color] || MULTI[i % 5];
       px("#2a2a30", x - 1, y, 3, 2);                         // casquillo
+      if (!f.lleno && juego.cfg.tolFoco && juego.estado === "jugando" && Math.floor(juego.tiempo * 3) % 2) {   // cuadro intermitente: zona buena
+        const m = juego.cfg.tolFoco, c = "rgba(255,225,77,.85)";
+        px(c, x - m, y + 3 - m, m * 2 + 1, 1); px(c, x - m, y + 3 + m, m * 2 + 1, 1); px(c, x - m, y + 3 - m, 1, m * 2 + 1); px(c, x + m, y + 3 - m, 1, m * 2 + 1);
+      }
       if (!f.lleno) {                                        // hueco vacío: un anillo del color que le toca
         if (Math.floor(juego.tiempo * 3) % 2) { px(juego.cfg.colores ? col : "#ffffff", x - 2, y + 2, 5, 1); px(juego.cfg.colores ? col : "#ffffff", x - 2, y + 2, 1, 4); px(juego.cfg.colores ? col : "#ffffff", x + 2, y + 2, 1, 4); px(juego.cfg.colores ? col : "#ffffff", x - 2, y + 6, 5, 1); }
         return;

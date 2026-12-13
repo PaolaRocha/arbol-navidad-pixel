@@ -223,7 +223,7 @@ grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a
 |---|---|
 | 1 | 3 series: los dos lados del techo y la canaleta |
 | 2 | 4 series (también la cerca) |
-| 3 | **LED**: 3 series grandes con 2 huecos cada una (zona amplia para atinarle a cada hueco) |
+| 3 | **LED**: 3 series grandes con 2 huecos cada una; 30 tiros y un **cuadro amarillo intermitente** en cada hueco marca la zona donde cuenta el foco |
 | 4 | 3 series con **lluvia** |
 | 5 | 4 series, cada una de **su color** |
 | 6 | **LED** en 4 series, con focos del **mismo color** que su serie |
