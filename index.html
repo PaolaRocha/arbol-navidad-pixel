@@ -787,7 +787,7 @@
     3: { meta: 4, tiros: 9, centro: "pavo", servida: true, personas: 4, items: ["bolsa"], ladrones: true,
          velLanzador: 0.42, velFuerza: 0.66, titulo: "¡AGUINALDOS PARA LOS 4!", gana: "¡TODOS RECIBIERON AGUINALDOS!" },
     // 4: piernas de pollo; perritos que se las roban: hay que juntar 3 a la vez
-    4: { meta: 3, tiros: 18, centro: "pavo", personas: 4, items: ["pierna"], perros: 2,
+    4: { meta: 3, tiros: 18, centro: "pavo", personas: 4, items: ["pierna"], perros: 4,
          velLanzador: 0.44, velFuerza: 0.7, titulo: "¡3 PIERNAS DE POLLO!", gana: "¡POLLO PARA TODOS!" },
     // 5: luces intermitentes; fruta dentro de la olla de ponche (lo que no es fruta arruina el ponche)
     5: { meta: 4, tiros: 14, centro: "olla", items: FRUTAS, noFruta: ["tamal", "pan", "chocolate", "pierna"], probNoFruta: 0.35, luces: true,
@@ -859,8 +859,8 @@
         x: i % 2 ? W + 12 : -12, pie: i % 2 ? 178 : 171, dir: i % 2 ? -1 : 1, vel: azar(34, 46),
         espera: 2.0 + i * 3.5, paso: 0, ropa: ["#e83b3b", "#2fa54a", "#3fa0ff"][i % 3], pelo: ["#5a3416", "#1a1a20", "#c98a12"][i % 3], atrapa: 0 })),
       perros: Array.from({ length: c.perros || 0 }, (_, i) => ({
-        x: i ? W + 10 : -10, y: 0, dir: i ? -1 : 1, estado: "fuera", t: 2.5 + i * 2.5, objetivo: null, pierna: false, paso: i,
-        pelaje: i ? ["#f4f1e8", "#8a5a32"] : ["#c98a42", "#7a4a22"] })),
+        x: i % 2 ? W + 10 : -10, y: 0, dir: i % 2 ? -1 : 1, estado: "fuera", t: 2.5 + i * 2.5, objetivo: null, pierna: false, paso: i,
+        pelaje: [["#c98a42", "#7a4a22"], ["#f4f1e8", "#8a5a32"], ["#3a3a44", "#f4f1e8"], ["#e8c890", "#b08050"]][i % 4] })),
     };
     juego.memo = null;
     juego.proximo = { color: elegirItem(null), bomba: juego.bombaEnTiro === 1, comodin: false };

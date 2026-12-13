@@ -125,7 +125,7 @@ Toda la mesa cuenta como acierto: lo que cae en ella se acomoda solo en un lugar
 | 1 | Con el **pavo** al centro, lanzar **5 platillos** (tamal, ponche, buñuelo, ensalada, pan). Un **niño cruza corriendo** de vez en cuando y puede tirar la comida. Sale **una bomba**: si llega a la mesa, **¡la cena se quemó!** Al ganar: **"¡A comer!"** |
 | 2 | Con una **rosca de reyes** al centro, lanzar **4 tazas de chocolate**. También sale **basura** (cáscaras, papel, latas, espinas): hay que **fallarla** y se va sola volando al **bote de basura**. Si cae en la mesa, se pierde |
 | 3 | Mesa servida con **4 personas sentadas**: lanzar **4 bolsas de dulces** (aguinaldos), una para cada quien. Cada bolsa que falla cae al piso y **un niño viene corriendo y se la lleva**. Si se acaban los tiros: **"¡Faltaron aguinaldos!"**; al ganar: **"¡Todos recibieron aguinaldos!"** |
-| 4 | **4 personas sentadas** y **dos perritos** que brincan a la mesa para robarse el pollo: hay que juntar **3 piernas de pollo a la vez**, más rápido que ellos |
+| 4 | **4 personas sentadas** y **cuatro perritos** que brincan a la mesa para robarse el pollo: hay que juntar **3 piernas de pollo a la vez**, más rápido que ellos |
 | 5 | **Luces intermitentes** y una **olla de ponche** grande al centro: meter **4 frutas** (naranja, manzana, guayaba, caña, tejocote). Si cae dentro algo que no es fruta: **"¡Has arruinado el ponche!"** |
 | 6 | **4 comensales gigantes**, cada uno con su **barra de hambre** (distinta para cada quien): hay que darles de comer **acertándoles** hasta llenar todas las barras. El lanzador va **más lento** |
 | 7 | Igual que la 6, pero con **6 comensales** (dos más), un poco más chicos para que quepan. Terminarla desbloquea las Botas Navideñas |
@@ -134,7 +134,7 @@ Toda la mesa cuenta como acierto: lo que cae en ella se acomoda solo en un lugar
 | 10 | **Memorama de platillos**: 16 campanas plateadas, 8 pares, máximo 12 fallos (se juega tocando) |
 | 11 | **Pedidos**: cada comensal tiene un globito con el platillo que quiere; si le das otro: "¡No pidió eso!" |
 | 12 | **Aguinaldos a oscuras**: luces intermitentes, niños que se llevan las bolsas y una bomba |
-| 13 | **Piernas de pollo** con dos perritos, un niño corriendo y una bomba |
+| 13 | **Piernas de pollo** con cuatro perritos, un niño corriendo y una bomba |
 | 14 | **Memorama contra reloj**: 16 platillos en 80 segundos |
 | 15 | **La gran cena**: 6 comensales con su pedido, basura y una bomba. Termina con fuegos artificiales |
 
