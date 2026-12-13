@@ -1301,7 +1301,7 @@
     const uv = juego.ultimoVerde;
     if (juego.modo === "muneco" && arguments.length === 0 && uv && juego.tiempo - uv.t < 0.35
         && estadoMira(Math.round(x + juego.viento), Math.round(Y_LANZADOR - (18 + p * 196))) !== "bien") { x = uv.x; p = uv.p; juego.ultimoVerde = null; }
-    if (juego.cfg.memorama) return false;             // el memorama se juega tocando
+    if (juego.cfg.memorama || juego.modo === "bombones") return false;   // el memorama y los bombones se juegan tocando
     if (juego.vuelos.some(v => v.fase === "subiendo" || v.fase === "deslizando")) return false;   // una esfera subiendo a la vez
     const altura = 18 + p * 196;                      // cuánto sube según la barra de fuerza
     const vy = -Math.sqrt(2 * GRAVEDAD * altura);
@@ -1590,6 +1590,7 @@
     if (juego.modo === "botas" && juego.botas) actualizarBotas(dt);
     if (juego.modo === "muneco" && juego.muneco) actualizarMuneco(dt);
     if (juego.modo === "luces" && juego.luces) actualizarLuces(dt);
+    if (juego.modo === "bombones" && juego.bombones) actualizarBombones(dt);
     if (juego.cfg.gira) juego.rot += dt * juego.cfg.gira * Math.PI * 2 * (juego.estado === "jugando" ? 1 : 0.4);
     for (const c of juego.colgadas) {
       c.aparece = Math.min(1, c.aparece + dt * 6);
@@ -2385,6 +2386,7 @@
     if (juego.modo === "botas" && juego.botas) dibujarEscenaBotas();
     if (juego.modo === "luces" && juego.luces) dibujarEscenaLuces();
     if (juego.modo === "muneco" && juego.muneco) dibujarEscenaMuneco();
+    if (juego.modo === "bombones" && juego.bombones) dibujarEscenaBombones();
 
     // Regalos cuando el nivel está completo
     if (juego.modo === "arbol" && juego.cfg.deslizar) dibujarEscenaRegalos();
@@ -2426,7 +2428,7 @@
       ctx.globalAlpha = juego.quema.flash * 0.6; px("#fff4b8", 0, 0, W, H); ctx.globalAlpha = 1;
     }
 
-    if ((juego.estado === "jugando" || juego.estado === "estrella") && !juego.cfg.memorama) {
+    if ((juego.estado === "jugando" || juego.estado === "estrella") && !juego.cfg.memorama && juego.modo !== "bombones") {
       dibujarMira();
       dibujarLanzador(posLanzador());
       dibujarBarraFuerza();
@@ -2435,8 +2437,11 @@
     // Marcador
     if (juego.estado !== "inicio") {
       px("rgba(0,0,0,.45)", 0, 0, W, 9);
-      texto(juego.modo === "pinata" ? `PIÑATA ${juego.nivel}` : juego.modo === "cena" ? `CENA ${juego.nivel}` : juego.modo === "botas" ? `BOTAS ${juego.nivel}` : juego.modo === "muneco" ? `MUÑECO ${juego.nivel}` : juego.modo === "luces" ? `LUCES ${juego.nivel}` : `NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
-      if (juego.cfg.memorama && juego.memo) {
+      texto(juego.modo === "pinata" ? `PIÑATA ${juego.nivel}` : juego.modo === "cena" ? `CENA ${juego.nivel}` : juego.modo === "botas" ? `BOTAS ${juego.nivel}` : juego.modo === "muneco" ? `MUÑECO ${juego.nivel}` : juego.modo === "luces" ? `LUCES ${juego.nivel}` : juego.modo === "bombones" ? `BOMBONES ${juego.nivel}` : `NIVEL ${juego.nivel}`, 2, 2, "#ffd23f");
+      if (juego.modo === "bombones") {
+        const bo = juego.bombones, t = `${bo.lista.filter(b => b.listo).length}/${bo.lista.length}`;
+        px("#f4e2b4", 70, 3, 5, 4); px("#c98a42", 72, 7, 1, 2); texto(t, 77, 2, "#fff");
+      } else if (juego.cfg.memorama && juego.memo) {
         const t = `${juego.memo.pares}/${juego.memo.total}`; texto(t, 66, 2, "#fff");
       } else if (juego.modo === "muneco") {
         const t = `${munecosListos()}/${juego.muneco.lista.length}`; dibujarBola(64, 4, 3); texto(t, 70, 2, "#fff");
@@ -2478,8 +2483,8 @@
           if (Math.floor(juego.tiempo * 2) % 2) { px("rgba(255,244,184,.7)", pt.x - 5, pt.y, 2, 1); px("rgba(255,244,184,.7)", pt.x + 4, pt.y, 2, 1); }
         }
       }
-      const t = juego.cfg.memorama ? `INTENTOS ${juego.tirosRestantes}` : `TIROS ${juego.tirosRestantes}`;
-      texto(t, W - anchoTexto(t) - 2, 2, juego.tirosRestantes <= 3 ? "#ff8a8a" : "#fff");
+      const t = juego.modo === "bombones" ? `VOLTEOS ${juego.tirosUsados}` : juego.cfg.memorama ? `INTENTOS ${juego.tirosRestantes}` : `TIROS ${juego.tirosRestantes}`;
+      texto(t, W - anchoTexto(t) - 2, 2, juego.modo !== "bombones" && juego.tirosRestantes <= 3 ? "#ff8a8a" : "#fff");
       // Nivel por pisos: un indicador del color de cada piso, a la izquierda, a su altura
       if (juego.pisos && juego.pisos.length) juego.pisos.forEach((p, i) => {
         const [py0, py1] = PISOS[i], yy = Math.round(py0 + (py1 - py0) * 0.72);
@@ -3004,18 +3009,18 @@
     1:  { tiros: 8,  munecos: 1, piezas: BOLAS, titulo: "¡ARMA EL MUÑECO!", gana: "¡QUÉ BONITO MUÑECO!" },
     2:  { tiros: 10, munecos: 1, piezas: [...BOLAS, "nariz", "sombrero"], titulo: "¡CON SOMBRERO!", gana: "¡QUÉ ELEGANTE!" },
     3:  { tiros: 11, munecos: 1, piezas: COMPLETO, titulo: "¡CON TODO Y BUFANDA!", gana: "¡MUÑECO COMPLETO!" },
-    4:  { tiros: 16, munecos: 2, piezas: BOLAS, velLanzador: 0.33, velFuerza: 0.5, titulo: "¡DOS MUÑECOS!", gana: "¡DOS AMIGOS DE NIEVE!" },
+    4:  { tiros: 32, munecos: 2, piezas: BOLAS, velLanzador: 0.33, velFuerza: 0.5, titulo: "¡DOS MUÑECOS!", gana: "¡DOS AMIGOS DE NIEVE!" },
     5:  { tiros: 14, munecos: 1, piezas: COMPLETO, reno: true, titulo: "¡CUIDA LA ZANAHORIA!", gana: "¡EL RENO NO PUDO!" },
     6:  { tiros: 13, munecos: 1, piezas: COMPLETO, ventisca: 10, titulo: "¡VENTISCA!", gana: "¡CONTRA EL VIENTO!" },
-    7:  { tiros: 18, munecos: 2, piezas: [...BOLAS, "sombrero", "bufanda"], titulo: "¡CADA QUIEN SU ESTILO!", gana: "¡QUÉ ESTILO!" },
+    7:  { tiros: 36, munecos: 2, piezas: [...BOLAS, "sombrero", "bufanda"], titulo: "¡CADA QUIEN SU ESTILO!", gana: "¡QUÉ ESTILO!" },
     8:  { tiros: 17, munecos: 1, piezas: [...COMPLETO, "botones", "brazos"], piedras: 0.25, titulo: "¡SIN PIEDRAS!", gana: "¡MUÑECO DE LUJO!" },
-    9:  { tiros: 20, munecos: 2, piezas: [...BOLAS, "nariz"], reno: true, titulo: "¡CUIDA LAS ZANAHORIAS!", gana: "¡LE GANASTE AL RENO!" },
+    9:  { tiros: 40, munecos: 2, piezas: [...BOLAS, "nariz"], reno: true, titulo: "¡CUIDA LAS ZANAHORIAS!", gana: "¡LE GANASTE AL RENO!" },
     10: { tiros: 17, munecos: 1, piezas: COMPLETO, reno: true, ventisca: 10, titulo: "¡RENO Y VENTISCA!", gana: "¡AGUANTÓ TODO!" },
     11: { tiros: 14, munecos: 1, piezas: COMPLETO, apagon: true, titulo: "¡DE NOCHE!", gana: "¡A OSCURAS Y TODO!" },
-    12: { tiros: 24, munecos: 2, piezas: COMPLETO, ventisca: 9, titulo: "¡DOS MUÑECOS EN LA VENTISCA!", gana: "¡PAREJA DE NIEVE!" },
-    13: { tiros: 28, munecos: 2, piezas: [...BOLAS, "nariz", "sombrero"], reno: true, piedras: 0.2, titulo: "¡RENO Y PIEDRAS!", gana: "¡BIEN DEFENDIDOS!" },
+    12: { tiros: 48, munecos: 2, piezas: COMPLETO, ventisca: 9, titulo: "¡DOS MUÑECOS EN LA VENTISCA!", gana: "¡PAREJA DE NIEVE!" },
+    13: { tiros: 56, munecos: 2, piezas: [...BOLAS, "nariz", "sombrero"], reno: true, piedras: 0.2, titulo: "¡RENO Y PIEDRAS!", gana: "¡BIEN DEFENDIDOS!" },
     14: { tiros: 18, munecos: 3, piezas: [...BOLAS, "nariz"], escala: 1.3, titulo: "¡TRES MUÑEQUITOS!", gana: "¡FAMILIA DE NIEVE!" },
-    15: { tiros: 36, munecos: 2, piezas: [...COMPLETO, "botones"], reno: true, ventisca: 8, piedras: 0.12, fuegos: true,
+    15: { tiros: 72, munecos: 2, piezas: [...COMPLETO, "botones"], reno: true, ventisca: 8, piedras: 0.12, fuegos: true,
           titulo: "¡EL GRAN MUÑECO!", gana: "¡FELIZ NAVIDAD!" },
   };
   const ULTIMO_MUNECO = 15;
@@ -3622,9 +3627,10 @@
       const precision = Math.min(100, Math.round(juego.aciertos / Math.max(1, juego.tirosUsados - juego.descartes) * 100));
       finTitulo.textContent = n >= ULTIMA_LUZ ? "¡Feliz Navidad!" : "¡Luces encendidas!";
       finTexto.innerHTML = `${TEXTOS_LUCES[n]}<br>Lanzamientos: <span class="dato">${juego.tirosUsados}</span> · Puntería: <span class="dato">${precision}%</span>`
+        + (n === LUCES_PARA_BOMBONES ? `<br><br>🔥 ¡Desbloqueaste los <span class="dato">Bombones</span>! (los encuentras en el menú)` : "")
         + (n >= ULTIMA_LUZ ? `<br><br>💡 ¡Terminaste las ${ULTIMA_LUZ} casas!` : `<br><br>Luces ${n + 1}: ${LUCES[n + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`);
-      btnSeguir.textContent = n >= ULTIMA_LUZ ? "Jugar otra vez" : "Siguiente casa";
-      btnSeguir.onclick = () => empezarLuces(n >= ULTIMA_LUZ ? 1 : n + 1);
+      btnSeguir.textContent = n >= ULTIMA_LUZ ? "Ir a los bombones" : "Siguiente casa";
+      btnSeguir.onclick = () => n >= ULTIMA_LUZ ? empezarBombones(1) : empezarLuces(n + 1);
     } else {
       sonidos.perder();
       const m = MOTIVOS_LUCES[motivo];
@@ -3633,6 +3639,210 @@
         finTexto.innerHTML = `Encendiste <span class="dato">${lineasListas()} de ${juego.luces.lineas.length}</span> series. ¡Inténtalo otra vez!`; }
       btnSeguir.textContent = "Reintentar";
       btnSeguir.onclick = () => empezarLuces(n);
+    }
+    mostrarFin(gano ? 200 : 700);
+  }
+
+  // ------------------------------------------------------------------ Modo Bombones (malvaviscos en la fogata)
+  // Cada bombón se asa por el lado que ve al fuego. Hay que voltearlo (clic sobre él) cuando ese lado esté en la zona
+  // verde; cuando los dos lados quedan en verde, el bombón está perfecto. Si un lado pasa del rojo, ¡se quema!
+  const BOMBONES = {
+    1:  { n: 1, vel: 0.15, titulo: "¡ASA UN BOMBÓN!", gana: "¡PERFECTO!" },
+    2:  { n: 2, vel: 0.15, titulo: "¡DOS BOMBONES!", gana: "¡PERFECTOS!" },
+    3:  { n: 1, vel: 0.24, titulo: "¡FUEGO MÁS FUERTE!", gana: "¡PERFECTO!" },
+    4:  { n: 3, vel: 0.15, titulo: "¡TRES BOMBONES!", gana: "¡PERFECTOS!" },
+    5:  { n: 2, vel: 0.16, llamaradas: true, titulo: "¡CUIDADO CON LAS LLAMARADAS!", gana: "¡PERFECTOS!" },
+    6:  { n: 3, vel: 0.15, alturas: true, titulo: "¡CERCA Y LEJOS DEL FUEGO!", gana: "¡PERFECTOS!" },
+    7:  { n: 4, vel: 0.14, alturas: true, titulo: "¡CUATRO BOMBONES!", gana: "¡PERFECTOS!" },
+    8:  { n: 3, vel: 0.17, llamaradas: true, alturas: true, titulo: "¡LLAMARADAS Y ALTURAS!", gana: "¡PERFECTOS!" },
+    9:  { n: 2, vel: 0.17, angosta: true, titulo: "¡ZONA VERDE CHIQUITA!", gana: "¡DE CONCURSO!" },
+    10: { n: 4, vel: 0.16, llamaradas: true, alturas: true, angosta: true, fuegos: true, titulo: "¡LA GRAN FOGATA!", gana: "¡FELIZ NAVIDAD!" },
+  };
+  const ULTIMO_BOMBON = 10;
+  const LUCES_PARA_BOMBONES = 7;            // terminar las luces 7 desbloquea los bombones
+  const FOGATA = { x: 74, y: 200 };
+  const zonaVerde = () => juego.cfg.angosta ? [0.62, 0.76] : [0.55, 0.8];
+  const COLORES_PALO = ["#c98a42", "#a0703a", "#b08050", "#8a6030"];
+
+  function empezarBombones(n) {
+    juego.partida = (juego.partida || 0) + 1;
+    const c = BOMBONES[n];
+    juego.modo = "bombones"; juego.nivel = n;
+    juego.cfg = { viento: 0, escala: 1, apagon: false, mueve: null, tamano: "normal", comodin: false, porPiso: false,
+                  gato: false, espejo: false, gira: 0, final: false, paleta: "verde", velLanzador: 0.4, velFuerza: 0.62, ...c, proyectil: "ninguno" };
+    juego.estado = "jugando"; juego.tiempo = 0; juego.faseL = 0; juego.faseF = 0.25; juego.rot = 0;
+    juego.tirosRestantes = 99; juego.tirosUsados = 0; juego.aciertos = 0; juego.descartes = 0;
+    juego.colgadas = []; juego.vuelos = []; juego.particulas = []; juego.mensajes = [];
+    juego.estrellas = []; juego.arboles = []; juego.pisos = []; juego.gatos = []; juego.tendederos = [];
+    juego.pinata = null; juego.cena = null; juego.botas = null; juego.memo = null; juego.muneco = null; juego.luces = null;
+    juego.quema = null; juego.quemado = false; juego.viento = 0; juego.avisoApagon = false; juego.felizNavidad = false;
+    const xs = { 1: [74], 2: [50, 98], 3: [36, 74, 112], 4: [26, 58, 90, 122] }[c.n];
+    const alturas = [150, 132, 160, 140];
+    juego.bombones = {
+      lista: xs.map((x, i) => ({ x, y: c.alturas ? alturas[i] : 146, lados: [0, 0], abajo: 0, giro: 0, listo: false, quemado: false,
+                                 tListo: 0, palo: COLORES_PALO[i % 4], lado: i % 2 ? 1 : -1 })),
+      llama: 0, tLlama: azar(4, 6), aviso: 0, perdida: "", tFin: 0,
+    };
+    ocultarCapas();
+    mensaje(`BOMBONES ${n}`, CX, 40, "#ffd23f", 1.8);
+    mensaje(c.titulo, CX, 50, "#ffffff", 2.6);
+    mensaje("TOCA EL BOMBÓN PARA VOLTEARLO", CX, 60, "#bfe3ff", 3);
+    mensaje("CUANDO SU BARRA ESTÉ EN VERDE", CX, 68, "#8affa8", 3);
+  }
+
+  // Qué tan rápido se asa cada bombón (más cerca del fuego, más rápido; con llamarada, el doble)
+  const velAsado = b => juego.cfg.vel * (juego.cfg.alturas ? 1 + (b.y - 146) / 40 : 1) * (juego.bombones.llama > 0 ? 2 : 1);
+  const enVerde = v => v >= zonaVerde()[0] && v <= zonaVerde()[1];
+
+  function voltearBombon(b) {
+    if (juego.estado !== "jugando" || b.listo || b.quemado || b.giro > 0) return false;
+    const v = b.lados[b.abajo];
+    b.abajo = 1 - b.abajo; b.giro = 0.25; juego.tirosUsados++;
+    tono(520, 0.06, "triangle", 0.05); tono(700, 0.06, "triangle", 0.04, 0.05);
+    if (enVerde(v)) { juego.aciertos++; mensaje("¡DORADITO!", b.x, b.y - 22, "#8affa8", 0.8); chispas(b.x, b.y, "#fff4b8", 6); }
+    else if (v < zonaVerde()[0]) mensaje("¡TODAVÍA CRUDO!", b.x, b.y - 22, "#ffffff", 0.8);
+    else mensaje("¡MUY TOSTADO!", b.x, b.y - 22, "#ffb3a8", 0.8);
+    return true;
+  }
+  function tocarBombon(x, y) {
+    const b = juego.bombones.lista.filter(b => !b.listo && !b.quemado).sort((a, c) => Math.hypot(a.x - x, a.y - y) - Math.hypot(c.x - x, c.y - y))[0];
+    if (b && Math.hypot(b.x - x, b.y - y) <= 22) return voltearBombon(b);
+    return false;
+  }
+  // Con teclado: voltea el bombón que más urge
+  function voltearUrgente() {
+    const b = juego.bombones.lista.filter(b => !b.listo && !b.quemado).sort((a, c) => c.lados[c.abajo] - a.lados[a.abajo])[0];
+    if (b) voltearBombon(b);
+  }
+
+  function actualizarBombones(dt) {
+    const bo = juego.bombones, c = juego.cfg;
+    if (c.llamaradas && juego.estado === "jugando") {
+      bo.tLlama -= dt;
+      if (bo.tLlama <= 0.8 && bo.tLlama + dt > 0.8) { bo.aviso = 0.8; mensaje("¡VIENE UNA LLAMARADA!", CX, 30, "#ff9a3c", 0.9); }
+      if (bo.tLlama <= 0) { bo.llama = 1.2; bo.tLlama = azar(4.5, 7); tono(160, 0.5, "triangle", 0.05, 0, 90); }
+    }
+    bo.llama = Math.max(0, bo.llama - dt); bo.aviso = Math.max(0, bo.aviso - dt);
+    for (const b of bo.lista) {
+      b.giro = Math.max(0, b.giro - dt);
+      if (b.listo) { b.tListo += dt; continue; }
+      if (b.quemado || juego.estado !== "jugando") continue;
+      b.lados[b.abajo] += velAsado(b) * dt;
+      if (Math.random() < dt * 6) juego.particulas.push({ x: b.x + azar(-5, 5), y: b.y + 7, vx: azar(-3, 3), vy: azar(-14, -6), vida: 0.6, color: "rgba(255,255,255,.35)", g: -5 });
+      if (b.lados[b.abajo] > 1) {                         // ¡se quemó!
+        b.quemado = true; sonidos.ups();
+        bo.perdida = "quemado"; bo.tFin = juego.tiempo; juego.estado = "bombonesPerdidos";
+        mensaje("¡SE QUEMÓ EL BOMBÓN!", CX, 30, "#ff8a8a", 3, true);
+      } else if (enVerde(b.lados[0]) && enVerde(b.lados[1])) {   // los dos lados dorados: ¡perfecto!
+        b.listo = true; b.tListo = 0; juego.aciertos++;
+        chispas(b.x, b.y, "#ffd23f", 18); sonidos.atorar();
+        mensaje("¡PERFECTO!", b.x, b.y - 24, "#ffd23f", 1.2);
+        if (bo.lista.every(x => x.listo)) { bo.tFin = juego.tiempo; juego.estado = "estrella"; sonidos.estrella(); mensaje(c.gana, CX, 30, "#ffd23f", 4, true); }
+      }
+    }
+    for (const b of bo.lista) if (b.quemado && Math.random() < dt * 30)           // llamitas sobre el bombón quemado
+      juego.particulas.push({ x: b.x + azar(-6, 6), y: b.y + azar(-6, 4), vx: azar(-6, 6), vy: azar(-40, -20), vida: azar(0.3, 0.7),
+        color: ["#ffd23f", "#ff9a3c", "#e83b3b", "#5a5a64"][(Math.random() * 4) | 0], g: -10 });
+    if (bo.perdida && juego.tiempo - bo.tFin > 2.2) terminarNivel(false, bo.perdida);
+    if (juego.estado === "estrella" && juego.tiempo - bo.tFin > 3.2) terminarNivel(true);
+  }
+
+  // ---- dibujo
+  // Color del lado según qué tan asado está: blanco → dorado → café → negro
+  function colorAsado(v) {
+    const pasos = [[0, [244, 241, 232]], [0.35, [244, 226, 180]], [0.55, [236, 190, 110]], [0.8, [196, 128, 60]], [0.92, [120, 70, 34]], [1, [40, 30, 26]]];
+    let i = 0; while (i < pasos.length - 2 && v > pasos[i + 1][0]) i++;
+    const [a, ca] = pasos[i], [b, cb] = pasos[i + 1], t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return `rgb(${ca.map((x, k) => Math.round(x + (cb[k] - x) * t)).join(",")})`;
+  }
+  function dibujarFogata() {
+    const { x, y } = FOGATA, bo = juego.bombones, fuerte = bo.llama > 0 ? 1.6 : bo.aviso > 0 ? 1.2 : 1;
+    // piedras alrededor y leños
+    for (let i = 0; i < 9; i++) { const sx = x - 40 + i * 10; px("#6a6a78", sx, y - 2, 9, 6); px("#8a8a98", sx + 1, y - 2, 4, 2); }
+    px("#5a3416", x - 30, y - 10, 60, 6); px("#7a4a22", x - 28, y - 10, 56, 2);
+    px("#5a3416", x - 22, y - 16, 44, 6); px("#7a4a22", x - 20, y - 16, 40, 2);
+    // llamas grandes
+    for (let i = 0; i < 26; i++) {
+      const fx = x - 26 + ((i * 41) % 52), alto = (14 + Math.abs(Math.sin(juego.tiempo * 6 + i * 1.7)) * 30) * fuerte * (1 - Math.abs(fx - x) / 40);
+      px(["#e83b3b", "#ff9a3c", "#ffd23f"][i % 3], fx, Math.round(y - 14 - alto), 3, Math.round(alto));
+    }
+    for (let i = 0; i < 8; i++) { const fx = x - 10 + i * 3, alto = (10 + Math.abs(Math.sin(juego.tiempo * 9 + i)) * 14) * fuerte; px("#fff4b8", fx, Math.round(y - 14 - alto), 2, Math.round(alto)); }
+    // resplandor
+    const brillo = ctx.createRadialGradient(x, y - 30, 4, x, y - 30, 70);
+    brillo.addColorStop(0, `rgba(255,160,60,${0.35 * fuerte})`); brillo.addColorStop(1, "rgba(255,160,60,0)");
+    ctx.fillStyle = brillo; ctx.fillRect(x - 70, y - 100, 140, 120);
+    if (Math.random() < 0.5) juego.particulas.push({ x: x + azar(-20, 20), y: y - 40, vx: azar(-10, 10), vy: azar(-50, -20), vida: azar(0.4, 0.9), color: Math.random() < 0.5 ? "#ffd23f" : "#ff9a3c", g: -5 });
+  }
+  function dibujarBombon(b) {
+    const x = Math.round(b.x), y = Math.round(b.y - (b.listo ? Math.min(30, b.tListo * 60) : 0));
+    // palo desde la orilla de la pantalla
+    const x0 = b.lado < 0 ? -4 : W + 4, y0 = 215;
+    for (let i = 0; i <= 30; i++) { const t = i / 30; px(b.palo, Math.round(x0 + (x - x0) * t), Math.round(y0 + (y - y0) * t), 2, 2); }
+    // el bombón: lado de arriba y lado de abajo (el que ve al fuego)
+    const aplastado = b.giro > 0 ? Math.round(Math.sin(b.giro / 0.25 * Math.PI) * 4) : 0;
+    const w = 16, h = 14 - aplastado, x1 = x - 8, y1 = y - 7 + (aplastado >> 1);
+    const arriba = b.lados[1 - b.abajo], abajo = b.lados[b.abajo];
+    px("#3a2a20", x1 - 1, y1 - 1, w + 2, h + 2);
+    px(colorAsado(arriba), x1, y1, w, h >> 1); px(colorAsado(abajo), x1, y1 + (h >> 1), w, h - (h >> 1));
+    px("rgba(255,255,255,.5)", x1 + 2, y1 + 1, 3, 2);
+    if (b.quemado) { px("#1a1410", x1, y1 + (h >> 1), w, h - (h >> 1)); }
+    if (b.listo) { px("#1e7a3a", x + 9, y - 10, 1, 1); px("#1e7a3a", x + 10, y - 9, 1, 1); px("#1e7a3a", x + 11, y - 10, 1, 1); px("#1e7a3a", x + 12, y - 11, 1, 1); }
+    // barrita de asado debajo (los dos lados)
+    if (!b.listo) {
+      const [z0, z1] = zonaVerde(), bx = x - 10, by = y + 11;
+      for (let k = 0; k < 2; k++) {
+        const yy = by + k * 4;
+        px("#1a1430", bx - 1, yy - 1, 22, 4); px("#4a4a5a", bx, yy, 20, 2);
+        px("#2fa54a", bx + Math.round(z0 * 20), yy, Math.round((z1 - z0) * 20), 2);
+        const v = Math.min(1, b.lados[k]);
+        px(k === b.abajo ? "#ffffff" : "#c0c8d8", bx + Math.round(v * 19), yy - 1, 1, 4);
+      }
+    }
+  }
+  // La barra grande de la derecha (en lugar de la de fuerza): el lado que más urge
+  function dibujarBarraAsado() {
+    const bo = juego.bombones, x = 151, y0 = 52, alto = 150, [z0, z1] = zonaVerde();
+    px("#000", x - 1, y0 - 1, 7, alto + 2);
+    for (let j = 0; j < alto; j++) {
+      const t = 1 - j / alto;
+      px(t > z1 ? (t > 0.92 ? "#1a1410" : "#e83b3b") : t >= z0 ? "#2fa54a" : t > 0.35 ? "#ffd27a" : "#f4f1e8", x, y0 + j, 5, 1);
+    }
+    texto("A", x + 1, y0 - 8, "#fff");
+    const vivos = bo.lista.filter(b => !b.listo && !b.quemado);
+    const b = vivos.sort((a, c) => c.lados[c.abajo] - a.lados[a.abajo])[0];
+    if (!b) return;
+    const v = Math.min(1, b.lados[b.abajo]), yi = Math.round(y0 + (1 - v) * alto);
+    px("#fff", x - 3, yi - 1, 11, 3); px("#000", x - 3, yi, 11, 1);
+    // flechita al bombón que manda en la barra
+    if (bo.lista.length > 1 && Math.floor(juego.tiempo * 3) % 2) { px("#ffffff", b.x - 1, Math.round(b.y) - 16, 3, 1); px("#ffffff", b.x, Math.round(b.y) - 15, 1, 2); }
+  }
+  function dibujarEscenaBombones() {
+    const bo = juego.bombones;
+    dibujarFogata();
+    for (const b of bo.lista) dibujarBombon(b);
+    if (juego.estado === "jugando" || juego.estado === "estrella") dibujarBarraAsado();
+  }
+
+  const MOTIVOS_BOMBONES = {
+    quemado: ["¡Se quemó el bombón!", "Voltéalo cuando su barra esté en la <span class=\"dato\">zona verde</span>, antes de que llegue al rojo."],
+  };
+  function terminarBombones(gano, motivo = "") {
+    juego.estado = gano ? "completado" : "perdido";
+    btnMenu.hidden = true;
+    const n = juego.nivel;
+    if (gano) {
+      if (n > recordBombones) { recordBombones = n; if (!PRUEBA) try { localStorage.setItem("arbolPixel.recordBombones", recordBombones); } catch (_) {} }
+      finTitulo.textContent = n >= ULTIMO_BOMBON ? "¡Feliz Navidad!" : "¡Bombones perfectos!";
+      finTexto.innerHTML = `${juego.bombones.lista.length > 1 ? "Todos quedaron doraditos" : "Quedó doradito"} por los dos lados.<br>Volteos: <span class="dato">${juego.tirosUsados}</span>`
+        + (n >= ULTIMO_BOMBON ? `<br><br>🔥 ¡Terminaste los ${ULTIMO_BOMBON} niveles de bombones!` : `<br><br>Bombones ${n + 1}: ${BOMBONES[n + 1].titulo.replace(/[¡!]/g, "").toLowerCase()}.`);
+      btnSeguir.textContent = n >= ULTIMO_BOMBON ? "Ver el camino" : "Siguientes bombones";
+      btnSeguir.onclick = () => n >= ULTIMO_BOMBON ? mostrarPanel() : empezarBombones(n + 1);
+    } else {
+      sonidos.perder();
+      const m = MOTIVOS_BOMBONES[motivo] || ["¡Uy!", ""];
+      finTitulo.textContent = m[0]; finTexto.innerHTML = m[1] + " ¡Inténtalo otra vez!";
+      btnSeguir.textContent = "Reintentar";
+      btnSeguir.onclick = () => empezarBombones(n);
     }
     mostrarFin(gano ? 200 : 700);
   }
@@ -3662,6 +3872,10 @@
   const munecoMax = () => PRUEBA ? ULTIMO_MUNECO : Math.min(ULTIMO_MUNECO, recordMuneco + 1);
   const lucesDesbloqueadas = () => PRUEBA || recordMuneco >= MUNECOS_PARA_LUCES;
   const lucesMax = () => PRUEBA ? ULTIMA_LUZ : Math.min(ULTIMA_LUZ, recordLuces + 1);
+  let recordBombones = 0;
+  try { recordBombones = +localStorage.getItem("arbolPixel.recordBombones") || 0; } catch (_) {}
+  const bombonesDesbloqueados = () => PRUEBA || recordLuces >= LUCES_PARA_BOMBONES;
+  const bombonesMax = () => PRUEBA ? ULTIMO_BOMBON : Math.min(ULTIMO_BOMBON, recordBombones + 1);
 
   function mostrarFin(retraso) {        // muestra la pantalla de fin, salvo que ya haya empezado otra partida
     const partida = juego.partida;
@@ -3709,6 +3923,12 @@
       q("#e83b3b", 10, 11, 12, 2); q("#e83b3b", 18, 13, 2, 4); q("#1a1a20", 16, 14, 1, 1); q("#1a1a20", 16, 17, 1, 1);
       q("#6a4220", 4, 12, 6, 1); q("#6a4220", 22, 12, 6, 1);
     }),
+    Bombones: () => crearIcono(q => {
+      for (let i = 0; i < 9; i++) { const h = 4 + (i % 3) * 3 + (i === 4 ? 5 : 0); q(["#e83b3b", "#ff9a3c", "#ffd23f"][i % 3], 8 + i * 2, 29 - h, 2, h); }
+      q("#5a3416", 6, 28, 20, 3); q("#7a4a22", 7, 28, 18, 1);
+      for (let i = 0; i < 14; i++) q("#c98a42", 2 + i, 26 - i, 2, 2);
+      q("#3a2a20", 13, 6, 12, 11); q("#f4f1e8", 14, 7, 10, 4); q("#e0a050", 14, 11, 10, 5); q("#ffffff", 15, 8, 2, 1);
+    }),
     Luces: () => crearIcono(q => {
       for (let y = 4; y < 16; y++) { const w = y - 2; q("#7a2a2a", 16 - w, y, w * 2, 1); }
       q("#c8b48a", 4, 16, 24, 14); q("#5a3416", 14, 22, 5, 8); q("#ffd27a", 7, 19, 5, 4); q("#ffd27a", 21, 19, 5, 4);
@@ -3739,6 +3959,9 @@
       { id: "Luces", nombre: "Luces de Navidad", abierta: lucesDesbloqueadas(), ultimo: ULTIMA_LUZ, max: lucesMax(), rec: recordLuces, empezar: empezarLuces,
         texto: `Ilumina la casa: series, focos LED, colores, lluvia, viento y focos fundidos.`, cerrada: `Se desbloquea al terminar el <span class="dato">muñeco ${MUNECOS_PARA_LUCES}</span>.`,
         cosa: "Luces", titulo: n => sinEtiquetas(LUCES[n].titulo) },
+      { id: "Bombones", nombre: "Bombones", abierta: bombonesDesbloqueados(), ultimo: ULTIMO_BOMBON, max: bombonesMax(), rec: recordBombones, empezar: empezarBombones,
+        texto: `Ásalos en la fogata y voltéalos a tiempo: doraditos por los dos lados, sin quemarlos.`, cerrada: `Se desbloquea al terminar las <span class="dato">luces ${LUCES_PARA_BOMBONES}</span>.`,
+        cosa: "Bombones", titulo: n => sinEtiquetas(BOMBONES[n].titulo) },
     ];
     const cont = document.getElementById("modos");
     cont.innerHTML = "";
@@ -3751,10 +3974,10 @@
       const p = document.createElement("p");
       p.innerHTML = m.abierta ? `${m.texto} <span class="dato">${m.ultimo} niveles</span>.` : `🔒 ${m.cerrada}`;
       t.append(tramo(!m.abierta), img, h, p);
-      if (m.abierta) {
+      if (m.abierta && m.rec < m.ultimo) {         // terminado el modo, cada nivel se elige libremente en el camino
         const jugar = document.createElement("button");
-        const sigue = m.rec >= m.ultimo ? 1 : Math.min(m.ultimo, m.rec + 1);
-        jugar.textContent = m.rec >= m.ultimo ? "Jugar desde el 1" : `Jugar ${m.cosa.toLowerCase()} ${sigue}`;
+        const sigue = Math.min(m.ultimo, m.rec + 1);
+        jugar.textContent = `Jugar ${m.cosa.toLowerCase()} ${sigue}`;
         if (m.id === "Arbol") jugar.id = "btnJugar";
         jugar.addEventListener("click", e => { e.stopPropagation(); m.empezar(sigue); });
         t.appendChild(jugar);
@@ -3767,8 +3990,9 @@
   // Línea del tiempo en zigzag: 5 niveles por fila (1→5, 10←6, 11→15)
   function lineaDelTiempo(m, ultima) {
     const caja = document.createElement("div"); caja.className = "linea";
-    if (ultima) caja.style.height = "190px";
     const pos = n => { const i = n - 1, fila = (i / 5) | 0, col = fila % 2 ? 4 - (i % 5) : i % 5; return { x: 10 + col * 20, y: 34 + fila * 64 }; };
+    const yFinal = pos(m.ultimo).y, ySale = yFinal + 26;
+    caja.style.height = (ultima ? yFinal + 28 : ySale + 8) + "px";
     const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
     const tramo = (x1, y1, x2, y2, verde) => {
       const l = document.createElementNS(ns, "line");
@@ -3782,7 +4006,7 @@
     for (let n = 1; n < m.ultimo; n++) { const a = pos(n), b = pos(n + 1); tramo(a.x, a.y, b.x, b.y, m.abierta && n <= m.rec); }
     // sale del nivel 15 hacia el siguiente modo
     if (!ultima) { const pf = pos(m.ultimo), listo = m.abierta && m.rec >= m.ultimo;
-      tramo(pf.x, pf.y, pf.x, 188, listo); tramo(pf.x, 188, 50, 188, listo); tramo(50, 188, 50, 196, listo); }
+      tramo(pf.x, pf.y, pf.x, ySale, listo); tramo(pf.x, ySale, 50, ySale, listo); tramo(50, ySale, 50, ySale + 8, listo); }
     caja.appendChild(svg);
     for (let n = 1; n <= m.ultimo; n++) {
       const b = document.createElement("button"), q = pos(n);
@@ -3981,6 +4205,7 @@
     if (juego.modo === "botas") { terminarBotas(gano, motivo); return; }
     if (juego.modo === "muneco") { terminarMuneco(gano, motivo); return; }
     if (juego.modo === "luces") { terminarLuces(gano, motivo); return; }
+    if (juego.modo === "bombones") { terminarBombones(gano, motivo); return; }
     juego.estado = gano ? "completado" : "perdido";
     btnMenu.hidden = true;
     const cosas = juego.cfg.proyectil === "caramelo" ? "caramelos" : juego.cfg.proyectil === "regalo" ? "regalos" : "esferas";
@@ -4032,9 +4257,9 @@
   // ------------------------------------------------------------------ Controles
   lienzo.addEventListener("pointerdown", e => {
     e.preventDefault();
-    if (juego.cfg.memorama) {
-      const r = lienzo.getBoundingClientRect();
-      tocarMemorama((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
+    if (juego.cfg.memorama || juego.modo === "bombones") {
+      const r = lienzo.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+      if (juego.modo === "bombones") tocarBombon(x, y); else tocarMemorama(x, y);
       return;
     }
     lanzar();
@@ -4043,7 +4268,7 @@
     if (e.code === "KeyM") { btnSonido.click(); return; }
     if (e.code === "Escape" && juego.estado !== "inicio") { mostrarPanel(); return; }
     if (e.code !== "Space" && e.code !== "Enter") return;
-    if (juego.estado === "jugando") { e.preventDefault(); lanzar(); }
+    if (juego.estado === "jugando") { e.preventDefault(); if (juego.modo === "bombones") voltearUrgente(); else lanzar(); }
   });
 
   // ------------------------------------------------------------------ Bucle principal
@@ -4060,7 +4285,7 @@
   construirPanel();                     // al final: así ya existen todos los textos de los niveles
 
   // Acceso para pruebas automáticas (no afecta el juego normal)
-  window.__arbol = { estadoMira, juego, lanzar, enArbol, empezarNivel, empezarPinata, empezarCena, empezarBotas, empezarMuneco, empezarLuces, tocarMemorama, nivelConfig, posPinata, mostrarPanel, MESA, PUNTA, Y_LANZADOR, yDeslizar };
+  window.__arbol = { estadoMira, juego, lanzar, enArbol, empezarNivel, empezarPinata, empezarCena, empezarBotas, empezarMuneco, empezarLuces, empezarBombones, tocarBombon, tocarMemorama, nivelConfig, posPinata, mostrarPanel, MESA, PUNTA, Y_LANZADOR, yDeslizar };
 })();
 </script>
 </body>
