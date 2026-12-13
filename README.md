@@ -234,7 +234,7 @@ grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a
 | 11 | 4 series **de noche** |
 | 12 | **LED** con viento y focos fundidos: 4 focos por completar, uno en cada serie |
 | 13 | 5 series en una **tormenta**: lluvia y viento |
-| 14 | **El gran reto LED**: colores, lluvia y focos fundidos |
+| 14 | **El gran reto LED**: colores, lluvia y focos fundidos; 4 focos por completar, uno en cada serie |
 | 15 | **La casa más bonita**: 6 series de colores con lluvia y viento. Termina con fuegos artificiales |
 
 ![Luces de Navidad: series, focos LED, lluvia y casa iluminada](docs/captura_luces.png)
