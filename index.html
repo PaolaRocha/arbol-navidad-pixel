@@ -55,8 +55,8 @@
   .modo.bloqueada .icono { filter: grayscale(1) brightness(.6); border-color:#5a5a6a; }
   .modo.bloqueada > h2 { color:#9a9aaa; text-shadow: 3px 3px 0 #000; }
   .linea { position:relative; width:100%; height:196px; }
-  .linea svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-  .nodo { position:absolute; transform:translate(-50%,-50%); width:40px; height:40px; padding:0; border-radius:50%;
+  .linea svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+  .nodo { position:absolute; z-index:1; transform:translate(-50%,-50%); width:40px; height:40px; padding:0; border-radius:50%;
           font-size:16px; letter-spacing:0; box-shadow: 0 -3px 0 0 #a3291f inset, 3px 3px 0 0 #000; }
   .nodo.hecho { background: var(--verde); box-shadow: 0 -3px 0 0 #1e7a3a inset, 3px 3px 0 0 #000; }
   .nodo.actual { background: var(--oro); color:#3a2414; box-shadow: 0 -3px 0 0 #c98a12 inset, 3px 3px 0 0 #000, 0 0 0 4px rgba(255,210,63,.35);
@@ -64,6 +64,7 @@
   .nodo:disabled { background:#4a4a5a; color:#9a9aaa; box-shadow: 3px 3px 0 0 #000; cursor:not-allowed; }
   .nodo.final { border-radius: 6px; width:46px; height:46px; }
   .nodo.final::after { content:"★"; position:absolute; top:-14px; left:50%; transform:translateX(-50%); color: var(--oro); font-size:16px; text-shadow: 2px 2px 0 #000; }
+  .nodo:active, .nodo.actual:active { transform: translate(-50%, calc(-50% + 2px)); animation: none; }   /* al presionar no se sale de su lugar */
   @keyframes latido { 50% { transform: translate(-50%,-50%) scale(1.12); } }
   .botones { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
   .secundario { background:#2c3f7a; box-shadow: 0 -4px 0 0 #1d2b60 inset, 4px 0 0 0 #fff, -4px 0 0 0 #fff, 0 4px 0 0 #fff, 0 -4px 0 0 #fff, 4px 4px 0 4px #000; }
@@ -3990,7 +3991,9 @@
     ];
     const cont = document.getElementById("modos");
     cont.innerHTML = "";
+    let inicio = 0;                                   // los números del camino siguen de un modo al otro (1, 2, ... 100)
     modos.forEach((m, i) => {
+      m.inicio = inicio; inicio += m.ultimo;
       const t = document.createElement("section");
       t.className = "modo" + (m.abierta ? "" : " bloqueada"); t.id = "tarjeta" + m.id;
       const tramo = gris => { const d = document.createElement("div"); d.className = "tramo" + (gris ? " gris" : ""); return d; };
@@ -4002,7 +4005,7 @@
       if (m.abierta && m.rec < m.ultimo) {         // terminado el modo, cada nivel se elige libremente en el camino
         const jugar = document.createElement("button");
         const sigue = Math.min(m.ultimo, m.rec + 1);
-        jugar.textContent = `Jugar ${m.cosa.toLowerCase()} ${sigue}`;
+        jugar.textContent = `Jugar nivel ${m.inicio + sigue}`;
         if (m.id === "Arbol") jugar.id = "btnJugar";
         jugar.addEventListener("click", e => { e.stopPropagation(); m.empezar(sigue); });
         t.appendChild(jugar);
@@ -4037,9 +4040,10 @@
       const b = document.createElement("button"), q = pos(n);
       b.className = "nodo" + (n <= m.rec ? " hecho" : m.abierta && n === Math.min(m.ultimo, m.rec + 1) ? " actual" : "") + (n === m.ultimo ? " final" : "");
       b.style.left = q.x + "%"; b.style.top = q.y + "px";
-      b.textContent = n; b.disabled = !m.abierta || n > m.max;
-      b.title = `${m.cosa} ${n}: ${m.titulo(n)}`;
-      b.setAttribute("aria-label", b.disabled ? `${m.cosa} ${n}, bloqueado` : `Jugar ${m.cosa.toLowerCase()} ${n}: ${m.titulo(n)}`);
+      b.textContent = m.inicio + n; b.disabled = !m.abierta || n > m.max;
+      if (m.inicio + n >= 100) b.style.fontSize = "13px";
+      b.title = `Nivel ${m.inicio + n} (${m.cosa} ${n}): ${m.titulo(n)}`;
+      b.setAttribute("aria-label", b.disabled ? `Nivel ${m.inicio + n} (${m.cosa} ${n}), bloqueado` : `Jugar nivel ${m.inicio + n} (${m.cosa} ${n}): ${m.titulo(n)}`);
       b.addEventListener("click", e => { e.stopPropagation(); m.empezar(n); });
       caja.appendChild(b);
     }

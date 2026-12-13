@@ -15,7 +15,7 @@ Juego de navegador en **pixel art** con siete modos, elegibles desde el **panel*
 
 ![Panel con los modos de juego](docs/captura_panel.png)
 
-El **panel** es un solo camino continuo, como un mapa: cada modo es una parada con su ícono grande en pixel art, su nombre y su descripción, y de ahí sale el camino con sus 15 niveles en zigzag, que sigue hacia el siguiente modo. Los niveles terminados se ven en verde (con el camino verde), el que sigue en dorado y parpadeando, y los bloqueados en gris con el camino punteado. El último de cada modo lleva una estrella. Cualquier nivel desbloqueado se juega tocándolo; cuando terminas un modo ya no aparece botón: eliges libremente qué nivel repetir.
+El **panel** es un solo camino continuo, como un mapa: cada modo es una parada con su ícono grande en pixel art, su nombre y su descripción, y de ahí sale el camino con sus 15 niveles en zigzag, que sigue hacia el siguiente modo. Los niveles terminados se ven en verde (con el camino verde), el que sigue en dorado y parpadeando, y los bloqueados en gris con el camino punteado. Los niveles van **numerados de corrido** del 1 al 100 a lo largo de todo el camino (Árbol 1–15, Piñata 16–30, Cena 31–45, Botas 46–60, Muñeco 61–75, Luces 76–90 y Bombones 91–100). El último de cada modo lleva una estrella. Cualquier nivel desbloqueado se juega tocándolo; cuando terminas un modo ya no aparece botón: eliges libremente qué nivel repetir.
 
 | Nivel 1: esferas | Nivel 2: caramelos | Nivel 3: ¡la bomba! | Si la atoras… |
 |---|---|---|---|
