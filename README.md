@@ -1,6 +1,6 @@
-# 🎄 Navidad Pixel: Árbol de Navidad + 🪅 Piñata + 🍽️ Cena Navideña + 🧦 Botas Navideñas + ⛄ Muñeco de Nieve + 💡 Luces de Navidad
+# 🎄 Navidad Pixel: Árbol de Navidad + 🪅 Piñata + 🍽️ Cena Navideña + 🧦 Botas Navideñas + ⛄ Muñeco de Nieve + 💡 Luces de Navidad + 🔥 Bombones
 
-Juego de navegador en **pixel art** con seis modos, elegibles desde el **panel** inicial:
+Juego de navegador en **pixel art** con siete modos, elegibles desde el **panel** inicial:
 
 - **🎄 Árbol de Navidad (15 niveles):** lanza adornos al árbol, haz que se queden atorados en las ramas y, al
   completar los que pide el nivel, la estrella corona el árbol. En los últimos dos niveles se deslizan regalos hasta debajo del árbol.
@@ -9,12 +9,13 @@ Juego de navegador en **pixel art** con seis modos, elegibles desde el **panel**
 - **🧦 Botas Navideñas (15 niveles):** se desbloquea al terminar la cena 7. Llena las botas colgadas de la chimenea, juega memoramas de pares y tríos y atínale a las botas columpio.
 - **⛄ Muñeco de Nieve (15 niveles):** se desbloquea al terminar las botas 7. Arma muñecos pieza por pieza, cuida la zanahoria del reno y aguanta la ventisca.
 - **💡 Luces de Navidad (15 niveles):** se desbloquea al terminar el muñeco 7. Lanza series de luces a la casa o completa series grandes con focos LED; si llueve, hay que esperar.
+- **🔥 Bombones (10 niveles):** se desbloquea al terminar las luces 7. Asa bombones en una fogata y voltéalos a tiempo para que queden doraditos por los dos lados.
 
 **[▶ Jugar en el navegador](https://paolarocha.github.io/arbol-navidad-pixel/)**
 
 ![Panel con los modos de juego](docs/captura_panel.png)
 
-El **panel** es un solo camino continuo, como un mapa: cada modo es una parada con su ícono grande en pixel art, su nombre y su descripción, y de ahí sale el camino con sus 15 niveles en zigzag, que sigue hacia el siguiente modo. Los niveles terminados se ven en verde (con el camino verde), el que sigue en dorado y parpadeando, y los bloqueados en gris con el camino punteado. El último de cada modo lleva una estrella.
+El **panel** es un solo camino continuo, como un mapa: cada modo es una parada con su ícono grande en pixel art, su nombre y su descripción, y de ahí sale el camino con sus 15 niveles en zigzag, que sigue hacia el siguiente modo. Los niveles terminados se ven en verde (con el camino verde), el que sigue en dorado y parpadeando, y los bloqueados en gris con el camino punteado. El último de cada modo lleva una estrella. Cualquier nivel desbloqueado se juega tocándolo; cuando terminas un modo ya no aparece botón: eliges libremente qué nivel repetir.
 
 | Nivel 1: esferas | Nivel 2: caramelos | Nivel 3: ¡la bomba! | Si la atoras… |
 |---|---|---|---|
@@ -184,7 +185,7 @@ Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice c
 | 1 | Base, cuerpo y cabeza |
 | 2 | Además, **sombrero** |
 | 3 | Completo, con **bufanda** |
-| 4 | **Dos muñecos** (sólo las bolas), con más tiros y el lanzador más lento |
+| 4 | **Dos muñecos** (sólo las bolas), con el lanzador más lento |
 | 5 | Completo, y un **reno** que a veces cruza, brinca y **se roba la zanahoria** (hay que volver a ponerla) |
 | 6 | Completo, con **ventisca**: ráfagas que cambian de fuerza y de lado y desvían las bolas |
 | 7 | **Dos muñecos** con sombrero y bufanda distintos: cada accesorio va en su muñeco |
@@ -197,7 +198,7 @@ Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice c
 | 14 | **Tres muñequitos** chiquitos |
 | 15 | **El gran muñeco**: dos muñecos completos con botones, reno, ventisca y piedras. Termina con fuegos artificiales |
 
-La **zanahoria viene puesta** con la cabeza, como los ojos y la boca; sólo hay que lanzar otra si el reno se la lleva (2 veces como máximo por nivel). Un muñeco ya terminado está a salvo.
+La **zanahoria viene puesta** con la cabeza, como los ojos y la boca; sólo hay que lanzar otra si el reno se la lleva (2 veces como máximo por nivel). Un muñeco ya terminado está a salvo. En los niveles de **dos muñecos** hay el doble de tiros.
 
 Si la mira estuvo en **verde** un instante antes del clic, la pieza va a ese punto: así no se falla por milésimas.
 
@@ -233,6 +234,29 @@ grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a
 | 15 | **La casa más bonita**: 6 series de colores con lluvia y viento. Termina con fuegos artificiales |
 
 ![Luces de Navidad: series, focos LED, lluvia y casa iluminada](docs/captura_luces.png)
+
+## Bombones
+
+Se desbloquea al terminar las luces 7. Frente a una fogata grande, cada bombón se asa por el lado que ve al fuego.
+**Tócalo (clic) para voltearlo.** En lugar de la barra de fuerza hay una **barra de asado**: blanco = crudo, **verde = perfecto**,
+rojo = muy tostado y negro = quemado. Cuando los **dos lados** quedan en verde, el bombón está perfecto y sale del fuego.
+Si un lado llega al negro, **se quema** y pierdes. Debajo de cada bombón hay dos barritas, una por lado; la barra grande sigue
+al bombón que más urge (con la barra espaciadora se voltea ese).
+
+| Bombones | Reto |
+|---|---|
+| 1 | Un bombón |
+| 2 | Dos bombones |
+| 3 | Un bombón con el fuego más fuerte |
+| 4 | Tres bombones |
+| 5 | **Llamaradas**: de pronto el fuego crece y asa el doble de rápido (hay un aviso antes) |
+| 6 | Bombones a **distintas alturas**: los de abajo se asan más rápido |
+| 7 | Cuatro bombones a distintas alturas |
+| 8 | Llamaradas y alturas |
+| 9 | **Zona verde chiquita** |
+| 10 | **La gran fogata**: cuatro bombones, llamaradas, alturas y zona chiquita. Termina con fuegos artificiales |
+
+![Bombones asándose en la fogata con sus barras de asado](docs/captura_bombones.png)
 
 ## Probar todo sin desbloquear
 
