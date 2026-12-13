@@ -134,7 +134,7 @@ Toda la mesa cuenta como acierto: lo que cae en ella se acomoda solo en un lugar
 | 10 | **Memorama de platillos**: 16 campanas plateadas, 8 pares, máximo 12 fallos (se juega tocando) |
 | 11 | **Pedidos**: cada comensal tiene un globito con el platillo que quiere; si le das otro: "¡No pidió eso!" |
 | 12 | **Aguinaldos a oscuras**: luces intermitentes, niños que se llevan las bolsas y una bomba |
-| 13 | **Piernas de pollo** con cuatro perritos, un niño corriendo y una bomba |
+| 13 | **Piernas de pollo** con dos perritos, un niño corriendo y una bomba |
 | 14 | **Memorama contra reloj**: 16 platillos en 80 segundos |
 | 15 | **La gran cena**: 6 comensales con su pedido, basura y una bomba. Termina con fuegos artificiales |
 
