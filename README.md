@@ -242,10 +242,15 @@ grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a
 ## Bombones
 
 Se desbloquea al terminar las luces 7. Frente a una fogata grande, cada bombón se asa por el lado que ve al fuego.
-**Tócalo (clic) para voltearlo.** En lugar de la barra de fuerza hay una **barra de asado**: blanco = crudo, **verde = perfecto**,
-rojo = muy tostado y negro = quemado. Cuando los **dos lados** quedan en verde, el bombón está perfecto y sale del fuego.
-Si un lado llega al negro, **se quema** y pierdes. Debajo de cada bombón hay dos barritas, una por lado; la barra grande sigue
-al bombón que más urge (con la barra espaciadora se voltea ese).
+Sobre cada bombón hay un **globito** que dice qué hacer:
+
+- **Reloj blanco que se va llenando:** todavía está crudo, espera.
+- **Globo verde con flechas que giran** (y el bombón con marco verde): **¡tócalo para voltearlo!**
+- **Globo rojo con "!" que tiembla:** se está pasando, ¡voltéalo ya!
+
+Debajo de cada bombón hay **dos puntitos**, uno por lado: se ponen verdes cuando ese lado quedó dorado. Cuando los dos
+están verdes, el bombón sale solo del fuego. Si un lado se pasa hasta quemarse, pierdes. La barra grande de la derecha
+(en lugar de la de fuerza) muestra el bombón que más urge; con la barra espaciadora se voltea ese.
 
 | Bombones | Reto |
 |---|---|

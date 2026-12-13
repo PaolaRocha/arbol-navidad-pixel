@@ -3715,8 +3715,8 @@
     ocultarCapas();
     mensaje(`BOMBONES ${n}`, CX, 40, "#ffd23f", 1.8);
     mensaje(c.titulo, CX, 50, "#ffffff", 2.6);
-    mensaje("TOCA EL BOMBÓN PARA VOLTEARLO", CX, 60, "#bfe3ff", 3);
-    mensaje("CUANDO SU BARRA ESTÉ EN VERDE", CX, 68, "#8affa8", 3);
+    mensaje("ESPERA A QUE SU GLOBITO SE PONGA", CX, 60, "#bfe3ff", 3.4);
+    mensaje("VERDE Y TÓCALO PARA VOLTEARLO", CX, 68, "#8affa8", 3.4);
   }
 
   // Qué tan rápido se asa cada bombón (más cerca del fuego, más rápido; con llamarada, el doble)
@@ -3840,16 +3840,52 @@
     if (!b.quemado && v > 0.6) for (const gx of [3, 7, 11]) px(css(abajo, 0.7), x1 + gx, y1 + h - 1, 2, v > 0.85 ? 3 : 2);   // caramelo que escurre
     if (b.quemado) { px("#3a2a20", x1 + 2, y1 + (h >> 1), w - 4, 2); }
     if (b.listo) { px("#8affa8", x + 10, y - 11, 1, 1); px("#8affa8", x + 11, y - 10, 1, 1); px("#8affa8", x + 12, y - 11, 1, 1); px("#8affa8", x + 13, y - 12, 1, 1); }
-    // barritas de asado debajo (una por lado)
-    if (!b.listo) {
-      const [z0, z1] = zonaVerde(), bx = x - 10, by = y + 12;
-      for (let k = 0; k < 2; k++) {
-        const yy = by + k * 4;
-        px("#1a1430", bx - 1, yy - 1, 22, 4); px("#4a4a5a", bx, yy, 20, 2);
-        px("#2fa54a", bx + Math.round(z0 * 20), yy, Math.round((z1 - z0) * 20), 2);
-        const val = Math.min(1, b.lados[k]);
-        px(k === b.abajo ? "#ffffff" : "#c0c8d8", bx + Math.round(val * 19), yy - 1, 1, 4);
+    if (!b.listo && !b.quemado && juego.estado === "jugando") dibujarAvisoBombon(b, x, y);
+  }
+
+  // Globito sobre cada bombón que dice qué hacer:
+  //  · reloj que se llena = todavía crudo, espera
+  //  · globo VERDE con flechas que giran = ¡voltéalo ya!
+  //  · globo ROJO con "!" = se está pasando, ¡rápido!
+  // Abajo, dos puntitos: uno por lado del bombón (gris = falta, verde = ya quedó dorado)
+  function dibujarAvisoBombon(b, x, y) {
+    const [z0, z1] = zonaVerde(), v = b.lados[b.abajo], estado = v < z0 ? "crudo" : v <= z1 ? "voltea" : "pasado";
+    const tiembla = estado === "pasado" ? Math.round(Math.sin(juego.tiempo * 40)) : 0;
+    const gx = x + tiembla, gy = y - 27;
+    const fondo = estado === "crudo" ? "#f4f1e8" : estado === "voltea" ? "#2fa54a" : "#e83b3b";
+    const late = estado === "voltea" ? Math.round(Math.sin(juego.tiempo * 10) + 1) : 0;    // el globo verde late
+    const w = 9 + late, h = 7 + late;
+    px("#1a1430", gx - w - 1, gy - h - 1, w * 2 + 3, h * 2 + 3);                              // contorno
+    px(fondo, gx - w, gy - h, w * 2 + 1, h * 2 + 1);
+    px(fondo, gx - 1, gy + h + 1, 3, 2); px(fondo, gx, gy + h + 3, 1, 1);                    // piquito hacia el bombón
+    if (estado === "crudo") {                                                                // reloj que se va llenando
+      const avance = Math.max(0, Math.min(1, v / z0));
+      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+        const d = dx * dx + dy * dy; if (d > 26) continue;
+        const ang = (Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2);
+        px(d > 18 ? "#7a6a5a" : ang <= avance ? "#ff9a3c" : "#d8d0c0", gx + dx, gy + dy);
       }
+    } else if (estado === "voltea") {                                                        // dos flechas que giran
+      const a0 = juego.tiempo * 6;
+      for (let i = 0; i < 14; i++) {
+        const a = a0 + i / 14 * Math.PI * 2; if (i % 7 > 4) continue;
+        px("#ffffff", Math.round(gx + Math.cos(a) * 5), Math.round(gy + Math.sin(a) * 4), 2, 2);
+      }
+      for (const k of [0, Math.PI]) {                                                        // puntas de flecha
+        const a = a0 + k + 4 / 14 * Math.PI * 2, ax = Math.round(gx + Math.cos(a) * 5), ay = Math.round(gy + Math.sin(a) * 4);
+        px("#ffffff", ax - 1, ay - 1, 3, 3);
+      }
+    } else {                                                                                 // ¡se está pasando!
+      px("#ffffff", gx - 1, gy - 5, 3, 7); px("#ffffff", gx - 1, gy + 3, 3, 2);
+    }
+    // contorno verde latiendo sobre el bombón cuando toca voltearlo
+    if (estado === "voltea" && Math.floor(juego.tiempo * 6) % 2) {
+      px("#8affa8", x - 10, y - 9, 20, 1); px("#8affa8", x - 10, y + 8, 20, 1); px("#8affa8", x - 10, y - 9, 1, 18); px("#8affa8", x + 9, y - 9, 1, 18);
+    }
+    // un puntito por lado: verde si ese lado ya quedó dorado
+    for (let k = 0; k < 2; k++) {
+      const lado = k === 0 ? b.lados[1 - b.abajo] : v, ok = lado >= z0 && lado <= z1;
+      px("#1a1430", x - 6 + k * 8, y + 11, 5, 5); px(ok ? "#2fa54a" : "#6a6a78", x - 5 + k * 8, y + 12, 3, 3);
     }
   }
   // La barra grande de la derecha (en lugar de la de fuerza): el lado que más urge
