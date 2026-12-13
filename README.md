@@ -128,7 +128,7 @@ Toda la mesa cuenta como acierto: lo que cae en ella se acomoda solo en un lugar
 | 4 | **4 personas sentadas** y **cuatro perritos** que brincan a la mesa para robarse el pollo: hay que juntar **3 piernas de pollo a la vez**, más rápido que ellos |
 | 5 | **Luces intermitentes** y una **olla de ponche** grande al centro: meter **4 frutas** (naranja, manzana, guayaba, caña, tejocote). Si cae dentro algo que no es fruta: **"¡Has arruinado el ponche!"** |
 | 6 | **4 comensales gigantes**, cada uno con su **barra de hambre** (distinta para cada quien): hay que darles de comer **acertándoles** hasta llenar todas las barras. El lanzador va **más lento** |
-| 7 | Igual que la 6, pero con **6 comensales** (dos más), un poco más chicos para que quepan. Terminarla desbloquea las Botas Navideñas |
+| 7 | Igual que la 6, pero con **6 comensales** (dos más), un poco más chicos para que quepan; cada uno necesita **1 o 2** platillos como máximo y hay 36 tiros. Terminarla desbloquea las Botas Navideñas |
 | 8 | **6 platillos** con **basura** que va al bote y **niños** que cruzan corriendo |
 | 9 | **6 frutas al ponche** mientras los niños pasan corriendo |
 | 10 | **Memorama de platillos**: 16 campanas plateadas, 8 pares, máximo 12 fallos (se juega tocando) |

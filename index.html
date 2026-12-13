@@ -796,7 +796,7 @@
     6: { meta: 0, tiros: 18, centro: "pavo", servida: true, personas: 4, gigantes: true, items: ["tamal", "pan", "bunuelo", "pierna", "chocolate"],
          velLanzador: 0.27, velFuerza: 0.44, titulo: "¡DALES DE COMER A TODOS!", gana: "¡TODOS SATISFECHOS!" },
     // 7: seis comensales (dos más), un poco más chicos para que quepan
-    7: { meta: 0, tiros: 36, centro: "pavo", servida: true, personas: 6, gigantes: true, escalaPersonas: 2, items: ["tamal", "pan", "bunuelo", "pierna", "chocolate"],
+    7: { meta: 0, tiros: 36, centro: "pavo", servida: true, personas: 6, hambreMax: 2, gigantes: true, escalaPersonas: 2, items: ["tamal", "pan", "bunuelo", "pierna", "chocolate"],
          velLanzador: 0.28, velFuerza: 0.46, titulo: "¡SEIS COMENSALES CON HAMBRE!", gana: "¡TODOS SATISFECHOS!" },
   };
   const PLATILLOS = ["tamal", "ponche", "bunuelo", "ensalada", "pan"];
@@ -847,7 +847,8 @@
     juego.descartes = 0;                                 // basura o no-fruta bien desechada (no cuenta como fallo)
     // Personas sentadas detrás de la mesa (en el nivel 6 son gigantes y tienen hambre)
     const xs = c.personas === 6 ? [20, 44, 68, 92, 116, 140] : c.gigantes ? [28, 62, 98, 132] : [40, 60, 100, 120];
-    const hambres = c.pedidos ? Array(6).fill(1) : (c.personas === 6 ? [1, 2, 3, 1, 2, 3] : [1, 2, 3, 4]).sort(() => Math.random() - 0.5);
+    const hambres = (c.pedidos ? Array(6).fill(1) : (c.personas === 6 ? [1, 2, 3, 1, 2, 3] : [1, 2, 3, 4]).sort(() => Math.random() - 0.5))
+      .map(h => Math.min(h, c.hambreMax || h));                                   // cena 7: nadie necesita más de 2
     const pedidos = c.pedidos ? [...c.items].sort(() => Math.random() - 0.5) : [];
     const personas = Array.from({ length: c.personas || 0 }, (_, i) => ({
       x: xs[i], ropa: ROPA_PERSONAS[i % 4][0], pelo: ROPA_PERSONAS[(i + (i >= 4 ? 1 : 0)) % 4][1], gorro: ROPA_PERSONAS[i % 4][2] !== (i >= 4),
