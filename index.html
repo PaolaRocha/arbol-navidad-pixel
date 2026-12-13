@@ -479,6 +479,9 @@
     lanzar: () => tono(300, 0.18, "square", 0.05, 0, 900),
     atorar: () => { tono(988, 0.09, "square", 0.06); tono(1319, 0.16, "square", 0.06, 0.08); },
     fallar: () => tono(330, 0.16, "triangle", 0.045, 0, 180),                         // fallo suave
+    // Luces y bombones: campanitas de cajita musical, suaves y sin tonos graves
+    perderSuave: () => { [1047, 880, 784, 659].forEach((f, i) => { tono(f, 0.35, "sine", 0.03, i * 0.13); tono(f * 2, 0.2, "sine", 0.008, i * 0.13); });
+                         tono(784, 0.8, "sine", 0.025, 0.6); tono(523, 0.9, "sine", 0.025, 0.6); },
     ups: () => { tono(523, 0.14, "sine", 0.06); tono(392, 0.3, "sine", 0.06, 0.13, 330); },   // al perder: "uy"
 
     romper: () => { for (let i = 0; i < 4; i++) tono(azar(1500, 3000), 0.05, "triangle", 0.04, i * 0.03); },
@@ -3485,7 +3488,7 @@
     const lu = juego.luces;
     lu.perdida = motivo; lu.tFin = juego.tiempo; juego.estado = "lucesPerdidas";
     juego.vuelos.forEach(w => { if (w.fase === "subiendo") w.fase = "cayendo"; });
-    mensaje(texto, CX, 30, "#ff8a8a", 3, true); sonidos.ups();
+    mensaje(texto, CX, 30, "#ff8a8a", 3, true); sonidos.perderSuave();
   }
 
   function actualizarLuces(dt) {
@@ -3658,7 +3661,7 @@
       btnSeguir.textContent = n >= ULTIMA_LUZ ? "Ir a los bombones" : "Siguiente casa";
       btnSeguir.onclick = () => n >= ULTIMA_LUZ ? empezarBombones(1) : empezarLuces(n + 1);
     } else {
-      sonidos.perder();
+      if (!juego.luces.perdida) sonidos.perderSuave();   // si fue cortocircuito o fundido, ya sonó
       const m = MOTIVOS_LUCES[motivo];
       if (m) { finTitulo.textContent = m[0]; finTexto.innerHTML = m[1] + " ¡Inténtalo otra vez!"; }
       else { finTitulo.textContent = "Se acabaron los lanzamientos";
@@ -3746,7 +3749,7 @@
     if (c.llamaradas && juego.estado === "jugando") {
       bo.tLlama -= dt;
       if (bo.tLlama <= 0.8 && bo.tLlama + dt > 0.8) { bo.aviso = 0.8; mensaje("¡VIENE UNA LLAMARADA!", CX, 30, "#ff9a3c", 0.9); }
-      if (bo.tLlama <= 0) { bo.llama = 1.2; bo.tLlama = azar(4.5, 7); tono(160, 0.5, "triangle", 0.05, 0, 90); }
+      if (bo.tLlama <= 0) { bo.llama = 1.2; bo.tLlama = azar(4.5, 7); tono(440, 0.25, "sine", 0.03, 0, 660); }
     }
     bo.llama = Math.max(0, bo.llama - dt); bo.aviso = Math.max(0, bo.aviso - dt);
     for (const b of bo.lista) {
@@ -3756,7 +3759,7 @@
       b.lados[b.abajo] += velAsado(b) * dt;
       if (Math.random() < dt * 6) juego.particulas.push({ x: b.x + azar(-5, 5), y: b.y + 7, vx: azar(-3, 3), vy: azar(-14, -6), vida: 0.6, color: "rgba(255,255,255,.35)", g: -5 });
       if (b.lados[b.abajo] > 1) {                         // ¡se quemó!
-        b.quemado = true; sonidos.ups();
+        b.quemado = true; sonidos.perderSuave();
         bo.perdida = "quemado"; bo.tFin = juego.tiempo; juego.estado = "bombonesPerdidos";
         mensaje("¡SE QUEMÓ EL BOMBÓN!", CX, 30, "#ff8a8a", 3, true);
       } else if (enVerde(b.lados[0]) && enVerde(b.lados[1])) {   // los dos lados dorados: ¡perfecto!
@@ -3775,12 +3778,15 @@
 
   // ---- dibujo
   // Color del lado según qué tan asado está: blanco → dorado → café → negro
-  function colorAsado(v) {
-    const pasos = [[0, [244, 241, 232]], [0.35, [244, 226, 180]], [0.55, [236, 190, 110]], [0.8, [196, 128, 60]], [0.92, [120, 70, 34]], [1, [40, 30, 26]]];
+  function rgbAsado(v) {
+    const pasos = [[0, [250, 246, 238]], [0.35, [248, 230, 186]], [0.55, [240, 196, 112]], [0.8, [204, 132, 58]], [0.92, [122, 70, 34]], [1, [42, 30, 26]]];
     let i = 0; while (i < pasos.length - 2 && v > pasos[i + 1][0]) i++;
     const [a, ca] = pasos[i], [b, cb] = pasos[i + 1], t = Math.max(0, Math.min(1, (v - a) / (b - a)));
-    return `rgb(${ca.map((x, k) => Math.round(x + (cb[k] - x) * t)).join(",")})`;
+    return ca.map((x, k) => Math.round(x + (cb[k] - x) * t));
   }
+  const css = (c, f = 1) => `rgb(${c.map(x => Math.max(0, Math.min(255, Math.round(x * f)))).join(",")})`;
+  const colorAsado = v => css(rgbAsado(v));
+
   function dibujarFogata() {
     const { x, y } = FOGATA, bo = juego.bombones, fuerte = bo.llama > 0 ? 1.6 : bo.aviso > 0 ? 1.2 : 1;
     // piedras alrededor y leños
@@ -3799,29 +3805,50 @@
     ctx.fillStyle = brillo; ctx.fillRect(x - 70, y - 100, 140, 120);
     if (Math.random() < 0.5) juego.particulas.push({ x: x + azar(-20, 20), y: y - 40, vx: azar(-10, 10), vy: azar(-50, -20), vida: azar(0.4, 0.9), color: Math.random() < 0.5 ? "#ffd23f" : "#ff9a3c", g: -5 });
   }
+  // Brocheta de madera: dos tonos, punta afilada que atraviesa el bombón y mango con cinta
+  function dibujarPalo(b, x, y) {
+    const x0 = b.lado < 0 ? -2 : W + 2, y0 = 218, dx = x - x0, dy = y - y0, largo = Math.hypot(dx, dy), ux = dx / largo, uy = dy / largo;
+    const pasos = Math.ceil(largo + 12);
+    for (let i = 0; i <= pasos; i++) {
+      const px0 = Math.round(x0 + ux * i), py0 = Math.round(y0 + uy * i), mango = i < 26, punta = i > largo + 8;
+      if (punta) { px("#d8b07a", px0, py0); continue; }                        // punta afilada que asoma del otro lado
+      px(mango ? "#5a3416" : "#8a5a2c", px0, py0 + 1, 2, 1);                   // sombra
+      px(mango ? "#8a5a32" : "#d8a868", px0, py0, 2, 1);                       // madera
+      if (mango && i % 6 === 0) px("#c8323a", px0, py0 - 1, 3, 3);             // cinta roja del mango
+    }
+  }
   function dibujarBombon(b) {
     const x = Math.round(b.x), y = Math.round(b.y - (b.listo ? Math.min(30, b.tListo * 60) : 0));
-    // palo desde la orilla de la pantalla
-    const x0 = b.lado < 0 ? -4 : W + 4, y0 = 215;
-    for (let i = 0; i <= 30; i++) { const t = i / 30; px(b.palo, Math.round(x0 + (x - x0) * t), Math.round(y0 + (y - y0) * t), 2, 2); }
-    // el bombón: lado de arriba y lado de abajo (el que ve al fuego)
+    dibujarPalo(b, x, y);
+    // el bombón: cilindro esponjoso, arriba el lado que no ve al fuego, abajo el que se asa
     const aplastado = b.giro > 0 ? Math.round(Math.sin(b.giro / 0.25 * Math.PI) * 4) : 0;
-    const w = 16, h = 14 - aplastado, x1 = x - 8, y1 = y - 7 + (aplastado >> 1);
-    const arriba = b.lados[1 - b.abajo], abajo = b.lados[b.abajo];
-    px("#3a2a20", x1 - 1, y1 - 1, w + 2, h + 2);
-    px(colorAsado(arriba), x1, y1, w, h >> 1); px(colorAsado(abajo), x1, y1 + (h >> 1), w, h - (h >> 1));
-    px("rgba(255,255,255,.5)", x1 + 2, y1 + 1, 3, 2);
-    if (b.quemado) { px("#1a1410", x1, y1 + (h >> 1), w, h - (h >> 1)); }
-    if (b.listo) { px("#1e7a3a", x + 9, y - 10, 1, 1); px("#1e7a3a", x + 10, y - 9, 1, 1); px("#1e7a3a", x + 11, y - 10, 1, 1); px("#1e7a3a", x + 12, y - 11, 1, 1); }
-    // barrita de asado debajo (los dos lados)
+    const w = 16, h = 16 - aplastado, x1 = x - 8, y1 = y - 8 + (aplastado >> 1);
+    const arriba = rgbAsado(b.lados[1 - b.abajo]), abajo = b.quemado ? [26, 20, 18] : rgbAsado(b.lados[b.abajo]);
+    const borde = [3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3];
+    for (let j = 0; j < h; j++) {
+      const t = Math.max(0, Math.min(1, (j - h * 0.35) / (h * 0.45)));         // degradado de arriba hacia abajo
+      const c = arriba.map((v, k) => v + (abajo[k] - v) * t), m = borde[Math.round(j * 15 / Math.max(1, h - 1))];
+      px(css(c, 0.72), x1 + m - 1, y1 + j, w - m * 2 + 2, 1);                // contorno
+      px(css(c), x1 + m, y1 + j, w - m * 2, 1);
+      px(css(c, 0.86), x1 + w - m - 3, y1 + j, 3, 1);                          // sombra del lado derecho
+      if (j > 1 && j < h - 2) px(css(c, 1.08), x1 + m + 2, y1 + j, 2, 1);      // brillo del lado izquierdo
+    }
+    px(css(arriba, 0.72), x1 + 2, y1 - 1, w - 4, 1);                           // tapa redondeada
+    px(css(arriba, 1.05), x1 + 4, y1 + 1, w - 8, 2);
+    px("rgba(255,255,255,.75)", x1 + 3, y1 + 3, 2, 3);                          // reflejo
+    const v = b.lados[b.abajo];
+    if (!b.quemado && v > 0.6) for (const gx of [3, 7, 11]) px(css(abajo, 0.7), x1 + gx, y1 + h - 1, 2, v > 0.85 ? 3 : 2);   // caramelo que escurre
+    if (b.quemado) { px("#3a2a20", x1 + 2, y1 + (h >> 1), w - 4, 2); }
+    if (b.listo) { px("#8affa8", x + 10, y - 11, 1, 1); px("#8affa8", x + 11, y - 10, 1, 1); px("#8affa8", x + 12, y - 11, 1, 1); px("#8affa8", x + 13, y - 12, 1, 1); }
+    // barritas de asado debajo (una por lado)
     if (!b.listo) {
-      const [z0, z1] = zonaVerde(), bx = x - 10, by = y + 11;
+      const [z0, z1] = zonaVerde(), bx = x - 10, by = y + 12;
       for (let k = 0; k < 2; k++) {
         const yy = by + k * 4;
         px("#1a1430", bx - 1, yy - 1, 22, 4); px("#4a4a5a", bx, yy, 20, 2);
         px("#2fa54a", bx + Math.round(z0 * 20), yy, Math.round((z1 - z0) * 20), 2);
-        const v = Math.min(1, b.lados[k]);
-        px(k === b.abajo ? "#ffffff" : "#c0c8d8", bx + Math.round(v * 19), yy - 1, 1, 4);
+        const val = Math.min(1, b.lados[k]);
+        px(k === b.abajo ? "#ffffff" : "#c0c8d8", bx + Math.round(val * 19), yy - 1, 1, 4);
       }
     }
   }
@@ -3864,7 +3891,7 @@
       btnSeguir.textContent = n >= ULTIMO_BOMBON ? "Ver el camino" : "Siguientes bombones";
       btnSeguir.onclick = () => n >= ULTIMO_BOMBON ? mostrarPanel() : empezarBombones(n + 1);
     } else {
-      sonidos.perder();
+      if (!juego.bombones.perdida) sonidos.perderSuave();
       const m = MOTIVOS_BOMBONES[motivo] || ["¡Uy!", ""];
       finTitulo.textContent = m[0]; finTexto.innerHTML = m[1] + " ¡Inténtalo otra vez!";
       btnSeguir.textContent = "Reintentar";
