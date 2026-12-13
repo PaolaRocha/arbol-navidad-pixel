@@ -2460,6 +2460,10 @@
         if (juego.estado === "jugando" && nombre) texto(`SIGUE: ${nombre}`, 2, juego.viento ? 20 : 12, k === "piedra" ? "#ff5a5a" : "#bfe3ff");
       } else if (juego.modo === "luces") {
         const t = `${lineasListas()}/${juego.luces.lineas.length}`; px("#ffe14d", 63, 2, 3, 4); px("#2a2a30", 63, 6, 3, 1); texto(t, 69, 2, "#fff");
+        if (juego.cfg.led) {                                       // cuántos focos faltan por poner
+          const focos = juego.luces.lineas.flatMap(L => L.focos.filter(f => f.porPoner)), puestos = focos.filter(f => f.lleno).length;
+          texto(`FOCOS ${puestos}/${focos.length}`, 2, 12, puestos === focos.length ? "#8affa8" : "#bfe3ff");
+        }
       } else if (juego.modo === "botas") {
         const t = `${botasLlenas()}/${botasMeta()}`; dibujarItem(juego.cfg.items[0], 64, 4, 0.5); texto(t, 71, 2, botasCompletas() ? "#8affa8" : "#fff");
       } else if (juego.modo === "cena") {
@@ -3347,7 +3351,7 @@
     5:  { tiros: 11, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], colores: true, titulo: "¡CADA SERIE A SU COLOR!", gana: "¡CASA DE COLORES!" },
     6:  { tiros: 30, led: true, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], huecos: 2, colores: true, tolFoco: 15, velLanzador: 0.32, velFuerza: 0.5, titulo: "¡LED DEL MISMO COLOR!", gana: "¡SE ENCENDIERON!" },
     7:  { tiros: 11, lineas: ["techoIzq", "techoDer", "ventanaIzq", "ventanaDer"], ventisca: 9, titulo: "¡HACE MUCHO VIENTO!", gana: "¡CONTRA EL VIENTO!" },
-    8:  { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: [2, 1, 2], lluvia: true, titulo: "¡LED Y LLUVIA!", gana: "¡SE ENCENDIERON!" },
+    8:  { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: [2, 1, 1], lluvia: true, titulo: "¡LED Y LLUVIA!", gana: "¡SE ENCENDIERON!" },
     9:  { tiros: 13, lineas: ["techoIzq", "techoDer", "canaleta", "puerta"], colores: true, lluvia: true, titulo: "¡COLORES Y LLUVIA!", gana: "¡CASA DE COLORES!" },
     10: { tiros: 16, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 3, fundidos: 0.25, titulo: "¡OJO CON LOS FUNDIDOS!", gana: "¡SE ENCENDIERON!" },
     11: { tiros: 12, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], apagon: true, titulo: "¡DE NOCHE!", gana: "¡LA CASA BRILLA!" },
@@ -3387,7 +3391,7 @@
       if (c.led) {                                       // serie grande con focos; algunos huecos vacíos
         const largo = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), cuantos = Math.max(4, Math.round(largo / 11));
         const vacios = [...Array(cuantos).keys()].sort(() => Math.random() - 0.5).slice(0, Array.isArray(c.huecos) ? c.huecos[i] : c.huecos);   // huecos: igual en cada serie o uno por serie
-        L.focos = Array.from({ length: cuantos }, (_, k) => ({ t: (k + 0.5) / cuantos, lleno: !vacios.includes(k) }));
+        L.focos = Array.from({ length: cuantos }, (_, k) => ({ t: (k + 0.5) / cuantos, lleno: !vacios.includes(k), porPoner: vacios.includes(k) }));
       }
       return L;
     });

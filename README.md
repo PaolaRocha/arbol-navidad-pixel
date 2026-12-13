@@ -228,7 +228,7 @@ grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a
 | 5 | 4 series, cada una de **su color** |
 | 6 | **LED** en 4 series, con focos del **mismo color** que su serie; 30 tiros, lanzador más lento y cuadro intermitente en cada hueco |
 | 7 | 4 series (techo y ventanas) con **viento** |
-| 8 | **LED** con **lluvia**: 5 focos por completar (2, 1 y 2 en cada serie) |
+| 8 | **LED** con **lluvia**: 4 focos por completar (2, 1 y 1 en cada serie) |
 | 9 | Series de colores con lluvia |
 | 10 | **LED** con **focos fundidos** |
 | 11 | 4 series **de noche** |
