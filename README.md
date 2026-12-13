@@ -232,7 +232,7 @@ grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a
 | 9 | Series de colores con lluvia |
 | 10 | **LED** con **focos fundidos**: 4 focos por completar, 24 tiros, lanzador más lento y cuadro intermitente en cada hueco |
 | 11 | 4 series **de noche** |
-| 12 | **LED** con viento y focos fundidos |
+| 12 | **LED** con viento y focos fundidos: 4 focos por completar, uno en cada serie |
 | 13 | 5 series en una **tormenta**: lluvia y viento |
 | 14 | **El gran reto LED**: colores, lluvia y focos fundidos |
 | 15 | **La casa más bonita**: 6 series de colores con lluvia y viento. Termina con fuegos artificiales |
