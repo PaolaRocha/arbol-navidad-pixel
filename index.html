@@ -101,7 +101,8 @@
   const W = 160, H = 240;                 // Resolución lógica (pixeles "reales" del juego)
   const SUELO = 204, Y_LANZADOR = 222;
   const CX = 80;                          // Centro del árbol grande
-  const PUNTA = { x: CX, y: 34 };         // Donde va la estrella del árbol grande
+  const PUNTA = { x: CX, y: 34 };
+  const ZONA_ESTRELLA = { dx: 9, dy: 10 };   // nivel 5: qué tan cerca de la punta cuenta la estrella         // Donde va la estrella del árbol grande
   const BASE_FOLLAJE = 188;               // y donde terminan las ramas (los árboles se escalan desde aquí)
   // Un árbol es { cx: centro, s: escala }. Los niveles usan uno grande o dos pequeños.
   const ARBOL_GRANDE = { cx: CX, s: 1 };
@@ -1295,12 +1296,21 @@
   }
 
   // ------------------------------------------------------------------ Lanzar y resolver
+  // Dónde marca la mira para una posición del lanzador y una fuerza
+  const puntoMira = (x, p) => [Math.round(x + juego.viento), juego.cfg.deslizar ? yDeslizar(p) : Math.round(Y_LANZADOR - (18 + p * 196))];
+  function recordarVerde() {                       // se llama en cada cuadro mientras se juega
+    if (juego.estado !== "jugando" || juego.cfg.memorama || juego.modo === "bombones" || juego.cfg.espejo) return;
+    if (juego.vuelos.some(v => v.fase === "subiendo" || v.fase === "deslizando")) return;
+    const x = posLanzador(), p = fuerza();
+    if (estadoMira(...puntoMira(x, p)) === "bien") juego.ultimoVerde = { x, p, t: juego.tiempo, color: juego.proximo.color, partida: juego.partida };
+  }
+
   function lanzar(x = posLanzador(), p = fuerza()) {
     if (juego.estado !== "jugando" || juego.tirosRestantes <= 0) return false;
-    // Muñeco: si la mira estuvo en verde hace un instante, se lanza a ese punto (perdona el retraso del clic)
+    // Si la mira estuvo en verde hace un instante, se lanza a ese punto (perdona el retraso del clic)
     const uv = juego.ultimoVerde;
-    if (juego.modo === "muneco" && arguments.length === 0 && uv && juego.tiempo - uv.t < 0.35
-        && estadoMira(Math.round(x + juego.viento), Math.round(Y_LANZADOR - (18 + p * 196))) !== "bien") { x = uv.x; p = uv.p; juego.ultimoVerde = null; }
+    if (arguments.length === 0 && uv && uv.partida === juego.partida && juego.tiempo - uv.t < 0.35 && juego.proximo.color === uv.color
+        && estadoMira(...puntoMira(x, p)) !== "bien") { x = uv.x; p = uv.p; juego.ultimoVerde = null; }
     if (juego.cfg.memorama || juego.modo === "bombones") return false;   // el memorama y los bombones se juegan tocando
     if (juego.vuelos.some(v => v.fase === "subiendo" || v.fase === "deslizando")) return false;   // una esfera subiendo a la vez
     const altura = 18 + p * 196;                      // cuánto sube según la barra de fuerza
@@ -1384,7 +1394,7 @@
     }
     if (v.tipo === "estrella") {                        // Nivel de la estrella: tiene que caer en la punta
       const a0 = juego.arboles[0], punta = puntaDe(a0);
-      if (Math.abs(x - punta.x) <= 4 && Math.abs(y - punta.y) <= 5) {
+      if (Math.abs(x - punta.x) <= ZONA_ESTRELLA.dx && Math.abs(y - punta.y) <= ZONA_ESTRELLA.dy) {
         v.fase = "fin"; a0.puestos = a0.meta; juego.aciertos++;
         juego.estrellas.push({ arbol: 0, y: punta.y, t: 0, lista: false });
         juego.estado = "estrella";
@@ -1591,6 +1601,7 @@
     if (juego.modo === "muneco" && juego.muneco) actualizarMuneco(dt);
     if (juego.modo === "luces" && juego.luces) actualizarLuces(dt);
     if (juego.modo === "bombones" && juego.bombones) actualizarBombones(dt);
+    recordarVerde();
     if (juego.cfg.gira) juego.rot += dt * juego.cfg.gira * Math.PI * 2 * (juego.estado === "jugando" ? 1 : 0.4);
     for (const c of juego.colgadas) {
       c.aparece = Math.min(1, c.aparece + dt * 6);
@@ -2263,7 +2274,7 @@
     if (juego.cfg.deslizar) return estadoMiraRegalo(x, y);
     if (juego.cfg.proyectil === "estrella") {
       const pt = puntaDe(juego.arboles[0]);
-      return Math.abs(x - pt.x) <= 4 && Math.abs(y - pt.y) <= 5 ? "bien" : null;
+      return Math.abs(x - pt.x) <= ZONA_ESTRELLA.dx && Math.abs(y - pt.y) <= ZONA_ESTRELLA.dy ? "bien" : null;
     }
     const r = radioDe({ tamano: juego.cfg.tamano, comodin: juego.proximo.comodin }), d = Math.max(2, r - 1);
     const puntos = [[0, 0], [-d, 0], [d, 0], [0, -d], [0, d]];
@@ -2480,7 +2491,11 @@
                       { tipo: juego.cfg.proyectil, color: 0 }, 0.7);
         if (juego.cfg.proyectil === "estrella" && juego.estado === "jugando") {   // marca la punta del arbolito
           const pt = puntaDe(juego.arboles[0]);
-          if (Math.floor(juego.tiempo * 2) % 2) { px("rgba(255,244,184,.7)", pt.x - 5, pt.y, 2, 1); px("rgba(255,244,184,.7)", pt.x + 4, pt.y, 2, 1); }
+          if (Math.floor(juego.tiempo * 3) % 2) {                                   // cuadro intermitente: la zona buena
+            const { dx, dy } = ZONA_ESTRELLA, x0 = pt.x - dx - 1, y0 = pt.y - dy - 1, w = dx * 2 + 3, h = dy * 2 + 3;
+            px("#ffd23f", x0, y0, w, 1); px("#ffd23f", x0, y0 + h - 1, w, 1); px("#ffd23f", x0, y0, 1, h); px("#ffd23f", x0 + w - 1, y0, 1, h);
+            px("rgba(255,244,184,.18)", x0 + 1, y0 + 1, w - 2, h - 2);
+          }
         }
       }
       const t = juego.modo === "bombones" ? `VOLTEOS ${juego.tirosUsados}` : juego.cfg.memorama ? `INTENTOS ${juego.tirosRestantes}` : `TIROS ${juego.tirosRestantes}`;
@@ -3143,10 +3158,7 @@
 
   function actualizarMuneco(dt) {
     const mu = juego.muneco, c = juego.cfg;
-    if (juego.estado === "jugando" && !juego.vuelos.some(v => v.fase === "subiendo")) {      // ¿la mira está en verde ahora?
-      const mx = Math.round(posLanzador() + juego.viento), my = Math.round(Y_LANZADOR - (18 + fuerza() * 196));
-      if (estadoMira(mx, my) === "bien") juego.ultimoVerde = { x: posLanzador(), p: fuerza(), t: juego.tiempo };
-    }
+
     if (c.ventisca && juego.estado === "jugando") {           // ráfagas que cambian de fuerza y de lado
       mu.tVento -= dt;
       if (mu.tVento <= 0) { mu.tVento = azar(2.2, 3.6); const f = Math.round(azar(0.3, 1) * c.ventisca); juego.viento = Math.random() < 0.5 ? -f : f; }
@@ -3330,7 +3342,7 @@
   const LUCES = {
     1:  { tiros: 8,  lineas: ["techoIzq", "techoDer", "canaleta"], titulo: "¡3 SERIES A LA CASA!", gana: "¡QUÉ CASA TAN BONITA!" },
     2:  { tiros: 10, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], titulo: "¡4 SERIES!", gana: "¡CASA ILUMINADA!" },
-    3:  { tiros: 10, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 2, titulo: "¡COMPLETA LOS FOCOS LED!", gana: "¡SE ENCENDIERON!" },
+    3:  { tiros: 10, led: true, lineas: ["techoIzq", "techoDer", "canaleta"], huecos: 2, tolFoco: 12, titulo: "¡COMPLETA LOS FOCOS LED!", gana: "¡SE ENCENDIERON!" },
     4:  { tiros: 10, lineas: ["techoIzq", "techoDer", "canaleta"], lluvia: true, titulo: "¡SI LLUEVE, ESPERA!", gana: "¡SIN CORTOCIRCUITOS!" },
     5:  { tiros: 11, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], colores: true, titulo: "¡CADA SERIE A SU COLOR!", gana: "¡CASA DE COLORES!" },
     6:  { tiros: 15, led: true, lineas: ["techoIzq", "techoDer", "canaleta", "cerca"], huecos: 2, colores: true, titulo: "¡LED DEL MISMO COLOR!", gana: "¡SE ENCENDIERON!" },
@@ -3409,7 +3421,7 @@
       for (const L of lu.lineas) for (const f of L.focos) {
         if (f.lleno) continue;
         const p = puntoLinea(L, f.t), d = Math.hypot(x - p.x, y - p.y);
-        if (d <= 8 && (!mejor || d < mejor.d)) mejor = { L, foco: f, d };
+        if (d <= (juego.cfg.tolFoco || 8) && (!mejor || d < mejor.d)) mejor = { L, foco: f, d };
       }
       return mejor;
     }

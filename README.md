@@ -174,6 +174,10 @@ Se desbloquea al terminar la cena 7. Las botas cuelgan de la repisa de una chime
 
 ![Botas 7 a 15: siete botas, memoramas, etiquetas, columpios, apagón y la gran noche](docs/captura_botas_7_15.png)
 
+En el **nivel 5** (la estrella en la punta del arbolito) un **cuadro amarillo intermitente** marca la zona buena, que es más amplia.
+
+![Nivel 5: cuadro intermitente en la punta](docs/captura_estrella_zona.png)
+
 ## Muñeco de Nieve
 
 Se desbloquea al terminar las botas 7. Los muñecos son grandes (el doble que en la primera versión) para que sea fácil atinarles. El muñeco se arma **de abajo hacia arriba**: base, cuerpo, cabeza y después sus accesorios.
@@ -200,7 +204,7 @@ Una **guía transparente** muestra la pieza que toca y el letrero "SIGUE" dice c
 
 La **zanahoria viene puesta** con la cabeza, como los ojos y la boca; sólo hay que lanzar otra si el reno se la lleva (2 veces como máximo por nivel). Un muñeco ya terminado está a salvo. En los niveles de **dos muñecos** hay el doble de tiros.
 
-Si la mira estuvo en **verde** un instante antes del clic, la pieza va a ese punto: así no se falla por milésimas.
+Si la mira estuvo en **verde** un instante antes del clic, la pieza va a ese punto: así no se falla por milésimas (esto funciona en todos los modos con lanzador).
 
 ![Muñecos de nieve: guía transparente, dos muñecos, el reno y la ventisca](docs/captura_munecos.png)
 
@@ -219,7 +223,7 @@ grandes ya están puestas, pero les faltan focos: hay que lanzar un **foco LED a
 |---|---|
 | 1 | 3 series: los dos lados del techo y la canaleta |
 | 2 | 4 series (también la cerca) |
-| 3 | **LED**: 3 series grandes con 2 huecos cada una |
+| 3 | **LED**: 3 series grandes con 2 huecos cada una (zona amplia para atinarle a cada hueco) |
 | 4 | 3 series con **lluvia** |
 | 5 | 4 series, cada una de **su color** |
 | 6 | **LED** en 4 series, con focos del **mismo color** que su serie |
